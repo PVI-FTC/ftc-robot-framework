@@ -12,6 +12,23 @@ PVI-FTC | Editable master guide
 - Last completed prompt: LP-10 Pedro tuning and path-readiness acceptance
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Claude Corner Lock Auto: added `KimCode/ClaudeKimCode/ClaudeCornerLockAuto`,
+  `ClaudeCornerLockAutoRed`, and `ClaudeCornerLockAutoBlue` ("Claude Corner Lock Red/Blue"). It
+  starts where Claude Hive Auto starts, and Pedro paths it off the wall to (12, -48), clear of the
+  FLOWER on our wall, then into the corner nearest the start-raised CELL at (56, -56) for Red. It
+  turns on the way, so it arrives facing the CELL (about 136 degrees for Red).
+  - Then the Limelight takes over. Each time it sees all four of the CELL's tags off center by more
+    than 2 degrees, it turns the robot in place through Pedro's `follower.hold`. It does this until
+    the robot stops at 29.5 s. Nothing is fired, and the robot doesn't park.
+  - It aims at the CELL raised at the start of the match. It does not check whether the HIVE has
+    tipped.
+  - Every number is a placeholder, and nothing has run on a robot.
+  - Harness runs, both alliances, with the new OpModes added to the `robots/hive` profile locally:
+    in the corner at 7.1 s, locked on at 7.2 s with all 4 tags seen, 0.3 degrees off center. No wall
+    or frame hits.
+  - In the harness the robot arrives already centered, so the Limelight turning has not been
+    tested.
+  - `TeamCode:assembleDebug` and `git diff --check` pass.
 - Claude Hive Auto: added `KimCode/ClaudeKimCode/ClaudeHiveAuto`, `ClaudeHiveAutoRed`, and
   `ClaudeHiveAutoBlue` ("Claude Hive Auto Red/Blue"). The robot starts against its own wall beside
   its LOADING ZONE, at (-12, -61.5) for Red. It paths to the viewing spot, works out which CELL is

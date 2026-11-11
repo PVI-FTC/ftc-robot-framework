@@ -159,7 +159,9 @@ Pathing OpMode
   gamepad input through `InputManager`.
 
 ### KimCode Hive Auto exception
-The team approved this exception for `KimCode/HiveAuto` and its helper classes.
+The team approved this exception for `KimCode/ClaudeKimCode/HiveAuto` and its helper classes.
+`KimCode/ClaudeKimCode/ClaudeHiveAuto` is built the same way and uses the same helpers. It follows
+the same rules below. The team should confirm that the exception covers it too.
 - **What it skips:** the OpMode owns its Pedro follower, and its stages are a `switch` rather than
   `AutoSequence` steps. It does not use the Robot, subsystem, or drive FSM layers, or the
   `robots.*` and `opmodes.*` packages.

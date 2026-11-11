@@ -51,3 +51,34 @@ Each step depends on the one before it, except that steps 3 and 4 can happen in 
   look for other robots. It can also end up in the same LOADING ZONE as your partner.
 - **Stuck robot:** if the robot is blocked, it won't finish its path. It waits until the cutoff, and
   it stops trying at 29 s.
+
+## Claude Hive Auto
+
+`KimCode/ClaudeKimCode/ClaudeHiveAuto` (Driver Station names `Claude Hive Auto Red` and `Claude Hive
+Auto Blue`) is a second Auto for the same robot. It uses the same `HiveField`, `KimHiveVision`,
+`HiveCellFinder`, `KimLauncher`, and `HiveShotTable`, so every number in the table above applies to
+it too. `HiveAuto` stays as it was.
+
+What it does differently: it looks at the HIVE from the viewing spot, drives to the raised CELL's
+launch spot, and aims there. If it sees no tags at the launch spot within 1 s, it fires at the speed
+from its field position. It has no 18 s return cutoff. Instead, if it hasn't parked by 26 s, it drives
+to the LOADING ZONE at full path speed. That includes restarting a normal-speed return that is still
+going at 26 s. It stops at 29.5 s.
+
+Run it through the same test order, using `Claude Hive Auto Red` where the table says `Hive Auto Red`.
+Then add this step:
+
+| Step | Run | Do this | It passes when |
+|---|---|---|---|
+| 8 | `Claude Hive Auto Red` | Hold the robot by hand at the launch spot (or block its path) until about 24 s, then let go. Repeat from the other launch spot and for Blue. | At 26 s "Stage" shows `EMERGENCY_RETURN`, and the robot is parked and motionless before 30 s without hitting a wall. |
+
+Numbers to replace, all in `ClaudeHiveAuto` unless noted:
+
+| Value | Where it comes from now |
+|---|---|
+| `EMERGENCY_RETURN_SECONDS` | 26 s, from the request. In the harness the longest emergency return took 2.9 s at the placeholder drive speeds, leaving 0.6 s before the hard stop. If the real robot is slower, make this earlier |
+| `EMERGENCY_PATH_SPEED_FRACTION` | 1.0. Check on the field that the robot stops without hitting the wall at this speed |
+| `HARD_STOP_SECONDS` | 29.5 s |
+| `PATH_SPEED_FRACTION` | 0.30 for first runs |
+| `LOOK_TIME_LIMIT_SECONDS`, `FIND_TAGS_TIME_LIMIT_SECONDS`, `AIM_*` | Guesses |
+| `INTAKE_POWER` (`KimLauncher`) | A guess. Intake in and out aren't used by either Auto yet |

@@ -29,6 +29,8 @@ final class KimLauncher {
 
     /** PLACEHOLDER values below; tune them with HiveLauncherTest. */
     private static final double FEED_POWER = 0.8;
+    /** PLACEHOLDER: intake power when collecting balls or pushing them back out. */
+    private static final double INTAKE_POWER = 0.8;
     private static final double FEED_SECONDS = 0.35;
     private static final double GAP_SECONDS = 0.60;
     private static final double SPEED_TOLERANCE_TICKS_PER_SECOND = 40.0;
@@ -123,6 +125,30 @@ final class KimLauncher {
 
     String stepName() {
         return step.name();
+    }
+
+    /**
+     * Runs the intake inward to collect balls. The intake is also the feed motor, so this is
+     * ignored while firing. Call {@link #intakeStop()} to stop it.
+     */
+    void intakeIn() {
+        runIntake(INTAKE_POWER);
+    }
+
+    /** Runs the intake outward to push balls back out. Ignored while firing. */
+    void intakeOut() {
+        runIntake(-INTAKE_POWER);
+    }
+
+    /** Stops the intake. Ignored while firing. */
+    void intakeStop() {
+        runIntake(0.0);
+    }
+
+    private void runIntake(double power) {
+        if (isAvailable() && step == FireStep.IDLE) {
+            feedMotor.setPower(power);
+        }
     }
 
     /** Stops both motors and forgets any shots that were left. */

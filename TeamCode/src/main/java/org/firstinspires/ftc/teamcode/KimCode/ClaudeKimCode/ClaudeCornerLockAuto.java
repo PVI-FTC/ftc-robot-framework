@@ -22,19 +22,20 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * the corner. It turns toward the CELL while it drives, so it arrives already pointing at it.</p>
  *
  * <p>Pedro pathing ends in the corner. From then on the Limelight drives the robot, through
- * Pedro's manual mode, which sets drive powers without following a path. Every loop it turns the
- * robot to center the CELL's tags, and drives it forward or back until the tags say it is
- * {@link #SCORING_DISTANCE_INCHES} from the CELL. While it drives, the launcher wheel spins up to
- * the speed for the distance the Limelight reads. When the aim and the distance are both within
- * tolerance, the robot is in its scoring spot: it holds still and fires the
- * {@link #PRELOADED_BALLS} preloaded balls.</p>
+ * Pedro's manual mode, which sets drive powers without following a path. Every loop, the CELL's
+ * tags tell the robot where the CELL is: their angle gives the direction and their height in the
+ * picture gives the distance. The robot drives (forward and sideways) to the spot
+ * {@link #IN_FRONT_OF_CELL_INCHES} straight out from the CELL's opening, and turns to keep the
+ * tags centered, so it ends up right in front of the CELL, facing into it. While it drives, the
+ * launcher wheel spins up to the speed for the distance the Limelight reads. When it is there and
+ * centered, it holds still and fires the {@link #PRELOADED_BALLS} preloaded balls.</p>
  *
  * <p>Pedro pathing comes back to park the robot in the LOADING ZONE:</p>
  * <ul>
  *   <li>After the last ball is fired.</li>
  *   <li>If the Limelight sees none of the CELL's tags for {@link #NO_TAGS_TIME_LIMIT_SECONDS}.</li>
  *   <li>At {@link #EMERGENCY_RETURN_SECONDS}, wherever the robot is (on its way to the corner,
- *       or in its scoring spot), at {@link #EMERGENCY_PATH_SPEED_FRACTION}.</li>
+ *       moving with the Limelight, or firing), at {@link #EMERGENCY_PATH_SPEED_FRACTION}.</li>
  * </ul>
  * <p>A robot past the off-wall spot goes back out through it first, so it misses the FLOWER.</p>
  * <p>At {@link #HARD_STOP_SECONDS} the robot stops wherever it is, so it is still when AUTO
@@ -68,19 +69,18 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     /** PLACEHOLDER: share of top speed for the drive. Kept low for first runs. */
     private static final double PATH_SPEED_FRACTION = 0.30;
     /**
-     * PLACEHOLDER: how far from the CELL (level distance, robot center to tags) the robot scores
-     * from. In the harness, closer than about 44 inches puts one of the four tags out of the
-     * picture with the placeholder camera mount, and the robot needs all four to know it is
-     * centered. 48 inches is inside the shot table.
+     * PLACEHOLDER: how far straight out from the CELL's opening the robot stops to score (robot
+     * center to the CELL's tags). The same as Claude Hive Auto's launch spot: x = 52 for a CELL
+     * at x = 11, written for Red.
      */
-    private static final double SCORING_DISTANCE_INCHES = 48.0;
+    private static final double IN_FRONT_OF_CELL_INCHES = 41.0;
     /** PLACEHOLDER: how close to the CELL's center the robot must point to be in position. */
     private static final double AIM_TOLERANCE_DEGREES = 2.0;
-    /** PLACEHOLDER: how close to the scoring distance the robot must be to be in position. */
-    private static final double DISTANCE_TOLERANCE_INCHES = 2.0;
+    /** PLACEHOLDER: how close to the spot in front of the CELL the robot must be. */
+    private static final double POSITION_TOLERANCE_INCHES = 2.0;
     /** PLACEHOLDER: turn power for each degree the tags are off center. */
     private static final double TURN_POWER_PER_DEGREE = 0.02;
-    /** PLACEHOLDER: drive power for each inch the robot is off the scoring distance. */
+    /** PLACEHOLDER: drive power for each inch the robot is from the spot in front of the CELL. */
     private static final double DRIVE_POWER_PER_INCH = 0.03;
     /** PLACEHOLDER: the most turn or drive power the Limelight may use. */
     private static final double MAX_LIMELIGHT_POWER = 0.30;
@@ -224,9 +224,9 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     }
 
     /**
-     * After Pedro: the Limelight turns the robot to center the CELL's tags and drives it forward
-     * or back to {@link #SCORING_DISTANCE_INCHES}, through Pedro's manual mode, and fires once it
-     * is there. With no tags seen for {@link #NO_TAGS_TIME_LIMIT_SECONDS}, Pedro pathing parks the
+     * After Pedro: the Limelight drives the robot, through Pedro's manual mode, to the spot
+     * {@link #IN_FRONT_OF_CELL_INCHES} straight out from the CELL's opening, turning to keep the
+     * tags centered, and fires once it is there. With no tags seen for {@link #NO_TAGS_TIME_LIMIT_SECONDS}, Pedro pathing parks the
      * robot instead.
      */
     private void runLimelightPosition() {
@@ -243,36 +243,54 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         noTagsTimer.reset();
 
         double cameraDistance = HiveCellFinder.distanceToRaisedTagInches(cell.targetYDegrees());
-        cellDistanceInches = cameraDistance + HiveField.CAMERA_FORWARD_INCHES;
-        double distanceError = Double.isNaN(cellDistanceInches)
-                ? 0.0 : cellDistanceInches - SCORING_DISTANCE_INCHES;
-        if (!Double.isNaN(cellDistanceInches)) {
-            // Spins up on the way, so the wheel is ready when the robot gets there.
-            launcher.spinUpTo(HiveShotTable.speedForDistance(cellDistanceInches));
+        if (Double.isNaN(cameraDistance)) {
+            follower.manual(DrivePowers.zero());
+            return;
         }
+        cellDistanceInches = cameraDistance + HiveField.CAMERA_FORWARD_INCHES;
+        // Spins up on the way, so the wheel is ready when the robot gets there.
+        launcher.spinUpTo(HiveShotTable.speedForDistance(cellDistanceInches));
+
+        // Where the tags are on the field, from where the camera is and what it sees. A tag to
+        // the right has a positive angle, which is a smaller heading.
+        Pose pose = follower.pose();
+        double heading = pose.heading();
         double aimError = cell.targetXDegrees();
+        double cameraX = pose.x() + HiveField.CAMERA_FORWARD_INCHES * Math.cos(heading);
+        double cameraY = pose.y() + HiveField.CAMERA_FORWARD_INCHES * Math.sin(heading);
+        double toTags = heading - Math.toRadians(aimError);
+        double tagsX = cameraX + cameraDistance * Math.cos(toTags);
+        double tagsY = cameraY + cameraDistance * Math.sin(toTags);
+
+        // The spot straight out from the CELL's opening. Written for Red, the raised CELL opens
+        // toward +x; Blue's field is turned 180 degrees.
+        double outward = alliance() == HiveField.Alliance.BLUE ? -1.0 : 1.0;
+        double errorX = tagsX + outward * IN_FRONT_OF_CELL_INCHES - pose.x();
+        double errorY = tagsY - pose.y();
+        double distanceToSpot = Math.hypot(errorX, errorY);
 
         // The four tags span 13 inches, so only all of them together show the CELL's center.
         boolean allTagsSeen = cell.tagCount() == KimHiveVision.TAGS_PER_CELL;
-        inPosition = allTagsSeen && !Double.isNaN(cellDistanceInches)
+        inPosition = allTagsSeen
                 && Math.abs(aimError) <= AIM_TOLERANCE_DEGREES
-                && Math.abs(distanceError) <= DISTANCE_TOLERANCE_INCHES;
+                && distanceToSpot <= POSITION_TOLERANCE_INCHES;
         if (inPosition) {
             enterLaunch();
             return;
         }
 
-        double forward = 0.0;
+        // Turns the field error into the robot's own forward and left.
+        double forward = errorX * Math.cos(heading) + errorY * Math.sin(heading);
+        double left = -errorX * Math.sin(heading) + errorY * Math.cos(heading);
+        double drivePower = Math.min(MAX_LIMELIGHT_POWER, distanceToSpot * DRIVE_POWER_PER_INCH);
+        double scale = distanceToSpot > POSITION_TOLERANCE_INCHES
+                ? drivePower / distanceToSpot : 0.0;
         double turn = 0.0;
-        if (Math.abs(distanceError) > DISTANCE_TOLERANCE_INCHES) {
-            // Too far away drives forward; too close backs up.
-            forward = limit(distanceError * DRIVE_POWER_PER_INCH);
-        }
         if (Math.abs(aimError) > AIM_TOLERANCE_DEGREES) {
-            // A tag to the right has a positive angle, and a negative turn turns right.
+            // A negative turn turns right, toward a tag on the right.
             turn = limit(-aimError * TURN_POWER_PER_DEGREE);
         }
-        follower.manual(new DrivePowers(forward, 0.0, turn));
+        follower.manual(new DrivePowers(forward * scale, left * scale, turn));
     }
 
     /** Holds still in the scoring spot and fires the preloaded balls. */

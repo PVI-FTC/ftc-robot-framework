@@ -17,28 +17,28 @@ PVI-FTC | Editable master guide
   starts where Claude Hive Auto starts, and Pedro paths it off the wall to (12, -48), clear of the
   FLOWER on our wall, then into the corner nearest the start-raised CELL at (56, -56) for Red. It
   turns on the way, so it arrives facing the CELL (about 136 degrees for Red).
-  - Then the Limelight takes over. Each time it sees all four of the CELL's tags off center by more
-    than 2 degrees, it turns the robot in place through Pedro's `follower.hold`. It does this until
-    the robot stops at 29.5 s. Nothing is fired. A robot locked on stays in the corner.
-  - Fallbacks that park in the LOADING ZONE:
-    - In the corner, the Limelight sees none of the CELL's tags for 3 s. The robot goes back out
-      past the FLOWER through (12, -48), then parks.
-    - The robot is still on its way to the corner at 26 s, for example because it got stuck. It
-      parks at full path speed.
-  - Harness, both alliances, with the Limelight seeing nothing: it gives up at 10.1 s and parks by
-    19.4 s. Held still from 4.5 to 25.5 s: emergency return at 26.0 s, parked at 28.2 s. No wall or
-    frame hits.
-  - Live mode in VI Arena: the harness's fake Limelight sees no tags there, because nothing links
-    it to its camera outside tests. This is a harness gap, reported to the harness team. In Live,
-    the robot takes the no-tags fallback and parks.
-  - It aims at the CELL raised at the start of the match. It does not check whether the HIVE has
-    tipped.
+  - Pedro pathing ends in the corner. The Limelight then drives the robot through Pedro's manual
+    mode (`follower.manual(DrivePowers)`), which sets drive powers without following a path. It
+    turns to center the CELL's tags and drives forward or back until the tags say the robot is
+    48 in from the CELL. With all 4 tags seen, within 2 degrees and 2 in, the robot is in its
+    scoring spot and holds still. Nothing is fired.
+  - The scoring distance is 48 in because, with the placeholder camera mount, closer than about
+    44 in puts one tag out of the picture, and the robot needs all four to know it is centered.
+  - Pedro pathing comes back to park in the LOADING ZONE, through (12, -48) when the robot is past
+    it:
+    - when the Limelight sees none of the CELL's tags for 3 s after Pedro ends;
+    - at 26 s, wherever the robot is (on its way to the corner or in its scoring spot), at full
+      path speed.
+  - It stops at 29.5 s. It aims at the CELL raised at the start of the match, and does not check
+    whether the HIVE has tipped.
+  - Harness runs, both alliances, using the harness's Limelight-camera link (D47): in the corner at
+    7.1 s, in the scoring spot at 8.3 s (50.6 in from the CELL by the harness, 49.5 in by the
+    Limelight, pointing within 0.4 degrees), emergency return at 26.0 s, parked at 28.7 s. With
+    the Limelight seeing nothing: gives up at 10.1 s, parked by 19.4 s. Held still from 4.5 to
+    25.5 s: emergency return at 26.0 s, parked at 28.2 s. No wall or frame hits.
+  - In the harness Pedro already points the robot at the CELL, so the Limelight only drives it
+    forward. Its turning has not been tested.
   - Every number is a placeholder, and nothing has run on a robot.
-  - Harness runs, both alliances, with the new OpModes added to the `robots/hive` profile locally:
-    in the corner at 7.1 s, locked on at 7.2 s with all 4 tags seen, 0.3 degrees off center. No wall
-    or frame hits.
-  - In the harness the robot arrives already centered, so the Limelight turning has not been
-    tested.
   - `TeamCode:assembleDebug` and `git diff --check` pass.
 - Claude Hive Auto: added `KimCode/ClaudeKimCode/ClaudeHiveAuto`, `ClaudeHiveAutoRed`, and
   `ClaudeHiveAutoBlue` ("Claude Hive Auto Red/Blue"). The robot starts against its own wall beside

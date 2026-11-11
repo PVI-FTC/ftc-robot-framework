@@ -19,7 +19,18 @@ PVI-FTC | Editable master guide
   turns on the way, so it arrives facing the CELL (about 136 degrees for Red).
   - Then the Limelight takes over. Each time it sees all four of the CELL's tags off center by more
     than 2 degrees, it turns the robot in place through Pedro's `follower.hold`. It does this until
-    the robot stops at 29.5 s. Nothing is fired, and the robot doesn't park.
+    the robot stops at 29.5 s. Nothing is fired. A robot locked on stays in the corner.
+  - Fallbacks that park in the LOADING ZONE:
+    - In the corner, the Limelight sees none of the CELL's tags for 3 s. The robot goes back out
+      past the FLOWER through (12, -48), then parks.
+    - The robot is still on its way to the corner at 26 s, for example because it got stuck. It
+      parks at full path speed.
+  - Harness, both alliances, with the Limelight seeing nothing: it gives up at 10.1 s and parks by
+    19.4 s. Held still from 4.5 to 25.5 s: emergency return at 26.0 s, parked at 28.2 s. No wall or
+    frame hits.
+  - Live mode in VI Arena: the harness's fake Limelight sees no tags there, because nothing links
+    it to its camera outside tests. This is a harness gap, reported to the harness team. In Live,
+    the robot takes the no-tags fallback and parks.
   - It aims at the CELL raised at the start of the match. It does not check whether the HIVE has
     tipped.
   - Every number is a placeholder, and nothing has run on a robot.

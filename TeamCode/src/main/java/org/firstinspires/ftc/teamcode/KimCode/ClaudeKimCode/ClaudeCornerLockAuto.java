@@ -12,8 +12,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
  * Claude Corner Lock Auto: drive from the Claude Hive Auto start to the field corner nearest our
- * raised CELL, pointing at that CELL, then let the Limelight move the robot to a spot to score
- * from.
+ * raised CELL, pointing at that CELL, let the Limelight move the robot to a spot to score from,
+ * fire the preloaded balls, and park.
  *
  * <p>The robot starts against its own wall, beside its LOADING ZONE, like {@link ClaudeHiveAuto}.
  * The raised CELL at the start of a match is the one at x = +11 (written for Red), so the nearest
@@ -24,11 +24,14 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * <p>Pedro pathing ends in the corner. From then on the Limelight drives the robot, through
  * Pedro's manual mode, which sets drive powers without following a path. Every loop it turns the
  * robot to center the CELL's tags, and drives it forward or back until the tags say it is
- * {@link #SCORING_DISTANCE_INCHES} from the CELL. When both are within tolerance, the robot is
- * in its scoring spot and holds still, while the Limelight keeps checking. Nothing is fired.</p>
+ * {@link #SCORING_DISTANCE_INCHES} from the CELL. While it drives, the launcher wheel spins up to
+ * the speed for the distance the Limelight reads. When the aim and the distance are both within
+ * tolerance, the robot is in its scoring spot: it holds still and fires the
+ * {@link #PRELOADED_BALLS} preloaded balls.</p>
  *
  * <p>Pedro pathing comes back to park the robot in the LOADING ZONE:</p>
  * <ul>
+ *   <li>After the last ball is fired.</li>
  *   <li>If the Limelight sees none of the CELL's tags for {@link #NO_TAGS_TIME_LIMIT_SECONDS}.</li>
  *   <li>At {@link #EMERGENCY_RETURN_SECONDS}, wherever the robot is (on its way to the corner,
  *       or in its scoring spot), at {@link #EMERGENCY_PATH_SPEED_FRACTION}.</li>
@@ -42,7 +45,11 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * directly; see "KimCode Hive Auto exception" in ARCHITECTURE.md.</p>
  */
 public abstract class ClaudeCornerLockAuto extends OpMode {
-    private enum Stage { DRIVE_TO_CORNER, LIMELIGHT_POSITION, RETURN, EMERGENCY_RETURN, DONE }
+    private enum Stage {
+        DRIVE_TO_CORNER, LIMELIGHT_POSITION, LAUNCH, RETURN, EMERGENCY_RETURN, DONE
+    }
+
+    private static final int PRELOADED_BALLS = 4;
 
     /**
      * PLACEHOLDER: where the robot goes to get clear of our wall's FLOWER (x about 23, against
@@ -101,6 +108,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     private final StringBuilder stageTimes = new StringBuilder();
     private Follower follower;
     private KimHiveVision vision;
+    private KimLauncher launcher;
     private Stage stage = Stage.DRIVE_TO_CORNER;
 
     /** The points the robot drives through, one straight path to each. */
@@ -123,8 +131,10 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         follower.setPose(startPose());
         vision = new KimHiveVision(hardwareMap, alliance());
         vision.start();
+        launcher = new KimLauncher(hardwareMap);
         telemetry.addData("Claude Corner Lock Auto", "%s, ready", alliance());
         telemetry.addData("Limelight found", vision.isAvailable());
+        telemetry.addData("Launcher and intake found", launcher.isAvailable());
         telemetry.update();
     }
 
@@ -160,6 +170,11 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
             case LIMELIGHT_POSITION:
                 runLimelightPosition();
                 break;
+            case LAUNCH:
+                if (launcher.isDoneFiring()) {
+                    enterReturn(Stage.RETURN, PATH_SPEED_FRACTION);
+                }
+                break;
             case RETURN:
             case EMERGENCY_RETURN:
                 if (isRouteFinished()) {
@@ -170,6 +185,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
             default:
                 break;
         }
+        launcher.update();
         follower.update();
         publishTelemetry();
     }
@@ -184,11 +200,14 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         if (vision != null) {
             vision.stop();
         }
+        if (launcher != null) {
+            launcher.stop();
+        }
     }
 
     /**
      * The clock outranks every stage. At {@link #EMERGENCY_RETURN_SECONDS}, a robot that isn't
-     * already parking switches back to Pedro pathing and parks.
+     * already parking stops firing, switches back to Pedro pathing, and parks.
      */
     private void checkClock() {
         double seconds = matchTimer.seconds();
@@ -198,15 +217,17 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         if (seconds >= HARD_STOP_SECONDS) {
             enterDone();
         } else if (seconds >= EMERGENCY_RETURN_SECONDS
-                && (stage == Stage.DRIVE_TO_CORNER || stage == Stage.LIMELIGHT_POSITION)) {
+                && (stage == Stage.DRIVE_TO_CORNER || stage == Stage.LIMELIGHT_POSITION
+                || stage == Stage.LAUNCH)) {
             enterReturn(Stage.EMERGENCY_RETURN, EMERGENCY_PATH_SPEED_FRACTION);
         }
     }
 
     /**
      * After Pedro: the Limelight turns the robot to center the CELL's tags and drives it forward
-     * or back to {@link #SCORING_DISTANCE_INCHES}, through Pedro's manual mode. With no tags seen
-     * for {@link #NO_TAGS_TIME_LIMIT_SECONDS}, Pedro pathing parks the robot instead.
+     * or back to {@link #SCORING_DISTANCE_INCHES}, through Pedro's manual mode, and fires once it
+     * is there. With no tags seen for {@link #NO_TAGS_TIME_LIMIT_SECONDS}, Pedro pathing parks the
+     * robot instead.
      */
     private void runLimelightPosition() {
         vision.update(follower.pose());
@@ -225,6 +246,10 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         cellDistanceInches = cameraDistance + HiveField.CAMERA_FORWARD_INCHES;
         double distanceError = Double.isNaN(cellDistanceInches)
                 ? 0.0 : cellDistanceInches - SCORING_DISTANCE_INCHES;
+        if (!Double.isNaN(cellDistanceInches)) {
+            // Spins up on the way, so the wheel is ready when the robot gets there.
+            launcher.spinUpTo(HiveShotTable.speedForDistance(cellDistanceInches));
+        }
         double aimError = cell.targetXDegrees();
 
         // The four tags span 13 inches, so only all of them together show the CELL's center.
@@ -232,6 +257,10 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         inPosition = allTagsSeen && !Double.isNaN(cellDistanceInches)
                 && Math.abs(aimError) <= AIM_TOLERANCE_DEGREES
                 && Math.abs(distanceError) <= DISTANCE_TOLERANCE_INCHES;
+        if (inPosition) {
+            enterLaunch();
+            return;
+        }
 
         double forward = 0.0;
         double turn = 0.0;
@@ -246,6 +275,13 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         follower.manual(new DrivePowers(forward, 0.0, turn));
     }
 
+    /** Holds still in the scoring spot and fires the preloaded balls. */
+    private void enterLaunch() {
+        enterStage(Stage.LAUNCH);
+        follower.manual(DrivePowers.zero());
+        launcher.fire(PRELOADED_BALLS);
+    }
+
     /** Keeps a Limelight power between -MAX_LIMELIGHT_POWER and MAX_LIMELIGHT_POWER. */
     private static double limit(double power) {
         return Math.max(-MAX_LIMELIGHT_POWER, Math.min(MAX_LIMELIGHT_POWER, power));
@@ -258,6 +294,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     private void enterReturn(Stage returnStage, double speedFraction) {
         enterStage(returnStage);
         inPosition = false;
+        launcher.stop();
         Pose pose = follower.pose();
         Pose park = HiveField.pose(alliance(), HiveField.PARK_X_INCHES, HiveField.PARK_Y_INCHES,
                 HiveField.FACING_HIVE_DEGREES);
@@ -275,6 +312,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
 
     private void enterDone() {
         enterStage(Stage.DONE);
+        launcher.stop();
         follower.stop();
     }
 
@@ -332,6 +370,9 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         telemetry.addData("Distance to CELL", Double.isNaN(cellDistanceInches)
                 ? "not seen" : String.format("%.1f in", cellDistanceInches));
         telemetry.addData("In scoring position", inPosition);
+        telemetry.addData("Launcher", "%s, %.0f / %.0f ticks/s, %d shots left",
+                launcher.stepName(), launcher.actualSpeed(), launcher.targetSpeed(),
+                launcher.shotsLeft());
         telemetry.addData("Stage times", stageTimes);
         telemetry.update();
     }

@@ -20,20 +20,24 @@ PVI-FTC | Editable master guide
   - Pedro pathing ends in the corner. The Limelight then drives the robot through Pedro's manual
     mode (`follower.manual(DrivePowers)`), which sets drive powers without following a path. It
     turns to center the CELL's tags and drives forward or back until the tags say the robot is
-    48 in from the CELL. With all 4 tags seen, within 2 degrees and 2 in, the robot is in its
-    scoring spot and holds still. Nothing is fired.
+    48 in from the CELL, spinning the launcher up for the distance the tags give. With all 4 tags
+    seen, within 2 degrees and 2 in, the robot is in its scoring spot: it holds still and fires
+    the 4 preloads through `KimLauncher`.
   - The scoring distance is 48 in because, with the placeholder camera mount, closer than about
     44 in puts one tag out of the picture, and the robot needs all four to know it is centered.
   - Pedro pathing comes back to park in the LOADING ZONE, through (12, -48) when the robot is past
     it:
+    - after the last shot;
     - when the Limelight sees none of the CELL's tags for 3 s after Pedro ends;
-    - at 26 s, wherever the robot is (on its way to the corner or in its scoring spot), at full
-      path speed.
+    - at 26 s, wherever the robot is (on its way to the corner, in its scoring spot, or firing),
+      at full path speed.
   - It stops at 29.5 s. It aims at the CELL raised at the start of the match, and does not check
     whether the HIVE has tipped.
   - Harness runs, both alliances, using the harness's Limelight-camera link (D47): in the corner at
     7.1 s, in the scoring spot at 8.3 s (50.6 in from the CELL by the harness, 49.5 in by the
-    Limelight, pointing within 0.4 degrees), emergency return at 26.0 s, parked at 28.7 s. With
+    Limelight, pointing within 0.4 degrees), 4 shots from there, parking from 11.6 s, done at
+    19.8 s. None of the 4 balls lands in the CELL in the harness: the shot table speeds are
+    placeholders, and so is the harness launcher. With
     the Limelight seeing nothing: gives up at 10.1 s, parked by 19.4 s. Held still from 4.5 to
     25.5 s: emergency return at 26.0 s, parked at 28.2 s. No wall or frame hits.
   - In the harness Pedro already points the robot at the CELL, so the Limelight only drives it

@@ -7,25 +7,27 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
- * Controls the launcher wheel and the motor that feeds balls into it.
+ * Controls the launcher wheel ("outtake") and the two motors that feed balls into it: the intake
+ * and the transfer, which run together, as in the team's SimpleShoot and TeleopV1.
  *
  * <p>Call {@link #update()} once per loop. Firing happens in small timed steps, so it never makes
- * the loop wait. If either motor is missing from the robot configuration, this class does nothing
- * instead of failing, so the robot can still finish its autonomous and park.</p>
- *
- * <p>The feed may end up being the intake or a second motor. To switch, change FEED_MOTOR_NAME,
- * FEED_DIRECTION, and FEED_POWER; nothing else needs to change.</p>
+ * the loop wait. If any of the three motors is missing from the robot configuration, this class
+ * does nothing instead of failing, so the robot can still finish its autonomous and park.</p>
  */
 final class KimLauncher {
     private enum FireStep { IDLE, SPINNING_UP, FEEDING, GAP }
 
-    /** From TeleopV1's commented-out code. Check these against the robot configuration. */
-    private static final String LAUNCHER_MOTOR_NAME = "pollen";
-    private static final String FEED_MOTOR_NAME = "intake";
-    /** TeleopV1 ran both of these motors with negative power. */
+    /** The names the team's KimCode uses (SimpleShoot, SimplerShoot, TeleopV1). */
+    private static final String LAUNCHER_MOTOR_NAME = "outtake";
+    private static final String INTAKE_MOTOR_NAME = "intake";
+    private static final String TRANSFER_MOTOR_NAME = "transfer";
+    /**
+     * The team's KimCode leaves these three motors at their default direction and runs them with
+     * positive power to shoot, so FORWARD matches it. Check on the robot.
+     */
     private static final DcMotorSimple.Direction LAUNCHER_DIRECTION =
-            DcMotorSimple.Direction.REVERSE;
-    private static final DcMotorSimple.Direction FEED_DIRECTION = DcMotorSimple.Direction.REVERSE;
+            DcMotorSimple.Direction.FORWARD;
+    private static final DcMotorSimple.Direction FEED_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     /** PLACEHOLDER values below; tune them with HiveLauncherTest. */
     private static final double FEED_POWER = 0.8;
@@ -38,7 +40,9 @@ final class KimLauncher {
     private static final double SPIN_UP_TIME_LIMIT_SECONDS = 2.0;
 
     private final DcMotorEx launcherMotor;
-    private final DcMotorEx feedMotor;
+    /** The intake also pushes balls toward the launcher, so it is half of the feed. */
+    private final DcMotorEx intakeMotor;
+    private final DcMotorEx transferMotor;
     private final ElapsedTime stepTimer = new ElapsedTime();
     private FireStep step = FireStep.IDLE;
     private double targetSpeed;
@@ -46,17 +50,19 @@ final class KimLauncher {
 
     KimLauncher(HardwareMap hardwareMap) {
         launcherMotor = hardwareMap.tryGet(DcMotorEx.class, LAUNCHER_MOTOR_NAME);
-        feedMotor = hardwareMap.tryGet(DcMotorEx.class, FEED_MOTOR_NAME);
+        intakeMotor = hardwareMap.tryGet(DcMotorEx.class, INTAKE_MOTOR_NAME);
+        transferMotor = hardwareMap.tryGet(DcMotorEx.class, TRANSFER_MOTOR_NAME);
         if (isAvailable()) {
             launcherMotor.setDirection(LAUNCHER_DIRECTION);
             launcherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
             launcherMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-            feedMotor.setDirection(FEED_DIRECTION);
+            intakeMotor.setDirection(FEED_DIRECTION);
+            transferMotor.setDirection(FEED_DIRECTION);
         }
     }
 
     boolean isAvailable() {
-        return launcherMotor != null && feedMotor != null;
+        return launcherMotor != null && intakeMotor != null && transferMotor != null;
     }
 
     /** Starts the wheel or changes its speed. It keeps running until {@link #stop()}. */
@@ -128,7 +134,7 @@ final class KimLauncher {
     }
 
     /**
-     * Runs the intake inward to collect balls. The intake is also the feed motor, so this is
+     * Runs the intake inward to collect balls. The intake is also part of the feed, so this is
      * ignored while firing. Call {@link #intakeStop()} to stop it.
      */
     void intakeIn() {
@@ -147,7 +153,7 @@ final class KimLauncher {
 
     private void runIntake(double power) {
         if (isAvailable() && step == FireStep.IDLE) {
-            feedMotor.setPower(power);
+            intakeMotor.setPower(power);
         }
     }
 
@@ -157,20 +163,26 @@ final class KimLauncher {
         targetSpeed = 0.0;
         step = FireStep.IDLE;
         if (isAvailable()) {
-            feedMotor.setPower(0.0);
+            setFeedPower(0.0);
             launcherMotor.setPower(0.0);
         }
     }
 
     private void startFeeding() {
-        feedMotor.setPower(FEED_POWER);
+        setFeedPower(FEED_POWER);
         enter(FireStep.FEEDING);
     }
 
     private void finishShot() {
-        feedMotor.setPower(0.0);
+        setFeedPower(0.0);
         shotsLeft--;
         enter(shotsLeft > 0 ? FireStep.GAP : FireStep.IDLE);
+    }
+
+    /** The intake and the transfer always feed together. */
+    private void setFeedPower(double power) {
+        intakeMotor.setPower(power);
+        transferMotor.setPower(power);
     }
 
     private void enter(FireStep newStep) {

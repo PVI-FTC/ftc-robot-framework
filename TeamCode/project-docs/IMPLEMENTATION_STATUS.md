@@ -12,6 +12,15 @@ PVI-FTC | Editable master guide
 - Last completed prompt: LP-10 Pedro tuning and path-readiness acceptance
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- `KimLauncher` motor names now match the team's KimCode (SimpleShoot, SimplerShoot, TeleopV1 on
+  GitHub's Pedro-3-Implementation): the launcher is `outtake` (was `pollen`, which the team's code
+  no longer uses), and the feed is `intake` and `transfer` running together (was `intake` alone).
+  All three run FORWARD, as the team's code leaves them at the default direction and shoots with
+  positive power. With the old name, `tryGet` found no launcher on the robot, so the autos skipped
+  firing without an error. Affects HiveAuto, ClaudeHiveAuto, ClaudeCornerLockAuto and
+  HiveLauncherTest. Directions and powers are still to be checked on the robot. The harness `hive`
+  profile needs the same names (outtake, intake, transfer); the local copy was changed and all 14
+  Claude auto runs pass. `TeamCode:assembleDebug` and `git diff --check` pass.
 - Claude Corner Lock Auto: added `KimCode/ClaudeKimCode/ClaudeCornerLockAuto`,
   `ClaudeCornerLockAutoRed`, and `ClaudeCornerLockAutoBlue` ("Claude Corner Lock Red/Blue"). It
   starts where Claude Hive Auto starts, and Pedro paths it off the wall to (12, -48), clear of the
@@ -53,7 +62,7 @@ PVI-FTC | Editable master guide
     includes restarting a normal return still going at 26 s. It stops at 29.5 s.
   - Every number is a placeholder (see "Claude Hive Auto" in `HIVE_AUTO_TEST_PLAN.md`).
   - `KimLauncher` gained `intakeIn()`, `intakeOut()`, and `intakeStop()`, which do nothing while
-    firing because the intake is also the feed motor. Neither Auto uses them yet.
+    firing because the intake is also part of the feed. Neither Auto uses them yet.
   - `HiveAuto` is unchanged. Design choices are recorded as harness manager decisions D41 and D43.
   - Harness runs, both alliances, `robots/hive` profile with the new OpModes added locally:
     - Normal HIVE: parked at 20.2 s.

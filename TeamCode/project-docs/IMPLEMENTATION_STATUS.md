@@ -22,11 +22,16 @@ PVI-FTC | Editable master guide
   straight in for both Claude autos on Red (traced ball by ball; Blue fires from the mirror-image
   spot, not traced), without touching the edge. The 4th ball tips
   the HIVE, because 3 NECTAR and 4 POLLEN weigh more than the harness's guessed tip mass.
-  - Unsure until the launch angle and ball speed are measured. It was checked only in the Java
-    harness, not in Unity, whose CELL
-    edge is a separate guess. In Java the balls clear the bottom edge by only about 0.1 to 0.6 in
-    (more from x = 53.2 than from 52.7). With the guessed 60-degree launch, no spot clears both
-    the bottom and top edges by 0.5 in.
+  - Unsure until the launch angle and ball speed are measured. The margins below are from the
+    ball's surface (its center's distance minus its 1.4 in radius) to the bottom outer corner of
+    the opening.
+    - Java, estimated: about 0.1 to 0.6 in (more from x = 53.2 than from 52.7).
+    - Unity, measured by UnityBot2: the misses clear that corner by only about 0.2 in (center
+      1.61 in away). Unity scored 0 of 4 for ClaudeHiveAutoRed, 1 of 4 for
+      ClaudeCornerLockAutoRed and 0 of 4 for HiveAutoRed. Its paths match Java's within 0.2 in;
+      Unity's contact distance at the edge differs, and the harness team is aligning it.
+    - With the guessed 60-degree launch, no spot clears both the bottom and top edges by 0.5 in,
+      so the spot was not retuned.
   - The working range is only about half an inch of robot position, and it rests on the harness's
     guesses for launch angle, height, wheel-to-ball speed and drag, plus HiveShotTable's
     placeholder speeds. Find the spot again on the real robot. HiveShotTable was not changed

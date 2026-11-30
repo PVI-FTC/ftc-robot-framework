@@ -70,10 +70,12 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     private static final double PATH_SPEED_FRACTION = 0.30;
     /**
      * PLACEHOLDER: how far straight out from the CELL's opening the robot stops to score (robot
-     * center to the CELL's tags). The same as Claude Hive Auto's launch spot: x = 52 for a CELL
-     * at x = 11, written for Red.
+     * center to the CELL's tags), written for Red: the CELL is at x = 11. Found in the test
+     * harness, whose launcher numbers are all guesses: from 41 in, every shot clipped the bottom
+     * edge of the opening; from here (the robot settles near x = 53) all 4 go in. The working
+     * range there is only about half an inch, so find this again on the real robot.
      */
-    private static final double IN_FRONT_OF_CELL_INCHES = 41.0;
+    private static final double IN_FRONT_OF_CELL_INCHES = 41.65;
     /** PLACEHOLDER: how close to the CELL's center the robot must point to be in position. */
     private static final double AIM_TOLERANCE_DEGREES = 2.0;
     /** PLACEHOLDER: how close to the spot in front of the CELL the robot must be. */

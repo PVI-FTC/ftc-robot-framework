@@ -12,6 +12,28 @@ PVI-FTC | Editable master guide
 - Last completed prompt: LP-10 Pedro tuning and path-readiness acceptance
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Shots into the raised CELL (harness only): the Claude autos' launch spot moved about 1 in further
+  from the CELL. In `HiveField`, `LAUNCH_X_INCHES` went from 52 to 53.1, which also moves
+  `HiveAuto` and `ClaudeHiveAuto`. In `ClaudeCornerLockAuto`, `IN_FRONT_OF_CELL_INCHES` went from 41
+  to 41.65. Why: the harness's guessed launcher fires 60 degrees up, so the ball reaches the CELL
+  still rising, almost parallel to its 30-degree-tilted opening. From x = 52.5 every ball passed
+  0.6 to 1.1 in from the bottom edge of the opening, under its 1.4 in radius. It grazed the edge,
+  and Unity bounced it out (D51). Fired from x = 52.7 to 53.2, the Java harness now puts 4 of 4
+  straight in for both Claude autos on Red (traced ball by ball; Blue fires from the mirror-image
+  spot, not traced), without touching the edge. The 4th ball tips
+  the HIVE, because 3 NECTAR and 4 POLLEN weigh more than the harness's guessed tip mass.
+  - Unsure until the launch angle and ball speed are measured. It was checked only in the Java
+    harness, not in Unity, whose CELL
+    edge is a separate guess. In Java the balls clear the bottom edge by only about 0.1 to 0.6 in
+    (more from x = 53.2 than from 52.7). With the guessed 60-degree launch, no spot clears both
+    the bottom and top edges by 0.5 in.
+  - The working range is only about half an inch of robot position, and it rests on the harness's
+    guesses for launch angle, height, wheel-to-ball speed and drag, plus HiveShotTable's
+    placeholder speeds. Find the spot again on the real robot. HiveShotTable was not changed
+    (D48).
+  - The harness test `HiveAutoScoreTest` expects `HiveAutoRed` not to tip the HIVE. It now tips it
+    (20 points), so the harness team needs to update that test.
+  - `TeamCode:assembleDebug` and `git diff --check` pass.
 - `KimLauncher` motor names now match the team's KimCode (SimpleShoot, SimplerShoot, TeleopV1 on
   GitHub's Pedro-3-Implementation): the launcher is `outtake` (was `pollen`, which the team's code
   no longer uses), and the feed is `intake` and `transfer` running together (was `intake` alone).
@@ -44,9 +66,9 @@ PVI-FTC | Editable master guide
     whether the HIVE has tipped.
   - Harness runs, both alliances, using the harness's Limelight-camera link (D47): in the corner at
     7.1 s; the Limelight guides it in front of the CELL by 10.6 s, at (52.4, -14.3) facing 176
-    degrees for Red; 4 shots, of which 2 land in the CELL; parking from 13.9 s, done at 23.9 s.
-    The shot speeds and the harness launcher are placeholders (D48), so the 2 of 4 means nothing
-    yet. With the Limelight seeing nothing: gives up at 10.1 s, parked by 19.4 s. Held still from
+    degrees for Red; 4 shots, of which 2 landed in the CELL only after bouncing off its edge
+    (Unity: 0); parking from 13.9 s, done at 23.9 s. The launch spot has since moved (see "Shots
+    into the raised CELL"). With the Limelight seeing nothing: gives up at 10.1 s, parked by 19.4 s. Held still from
     4.5 to 25.5 s: emergency return at 26.0 s, parked at 28.2 s. No wall or frame hits.
   - On the way from the corner the Limelight turns the robot about 40 degrees to keep the tags
     centered, so its turning is now exercised in the harness.

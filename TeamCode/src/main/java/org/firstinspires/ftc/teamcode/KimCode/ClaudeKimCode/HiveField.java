@@ -54,8 +54,11 @@ final class HiveField {
      * the CELL's y, and faces back toward the center. It has to be a distance the launcher can
      * reach, and the raised CELL's tags have to stay in the camera's picture so the robot can aim.
      * Closer than about x = 48 puts them above the top of the picture with the placeholder mount.
+     * In the test harness, whose launcher numbers are all guesses, every shot from x = 52 clipped
+     * the bottom edge of the raised CELL's opening, and from here all 4 go in. The working range
+     * there is only about half an inch, so find this again on the real robot.
      */
-    static final double LAUNCH_X_INCHES = 52.0;
+    static final double LAUNCH_X_INCHES = 53.1;
 
     /** Going between the launch spot and the Red wall through here misses the HIVE frame's feet. */
     private static final double CLEAR_OF_FRAME_X_INCHES = 24.0;

@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.KimCode.ClaudeKimCode;
 
-import com.pedropathing.api.Paths;
+import static com.pedropathing.api.Paths.line;
+import static com.pedropathing.api.Paths.path;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -16,7 +18,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * <p>The robot starts against its own wall, beside its LOADING ZONE. It first drives to the
  * viewing spot in front of the HIVE, where the Limelight can see both CELLs, and works out which
  * one is raised. A CELL's opening points along the field's x axis, so the robot then drives
- * around the frame to stand level with the raised CELL at x = 52 (or -52) and face back toward
+ * around the frame to stand level with the raised CELL at x = 53.1 (or -53.1) and face back toward
  * the center. There it lines up on the CELL's tags and fires. With no answer from vision, it
  * assumes the HIVE hasn't tipped, and if it can't see the tags at the launch spot either, it
  * fires at the speed worked out from its field position.</p>
@@ -78,11 +80,6 @@ public abstract class ClaudeHiveAuto extends OpMode {
     private KimLauncher launcher;
     private Stage stage = Stage.DRIVE_TO_VIEW;
 
-    /** The points the robot is driving through, one straight path to each. */
-    private Pose[] route = new Pose[0];
-    private int routeIndex;
-    private double routeSpeedFraction = PATH_SPEED_FRACTION;
-
     /** If vision never gives an answer, the robot assumes the HIVE hasn't tipped. */
     private boolean targetIsStartRaisedCell = true;
     /** True once the camera has seen the target CELL's tags at the launch spot. */
@@ -113,7 +110,7 @@ public abstract class ClaudeHiveAuto extends OpMode {
         follower.setPose(startPose());
         enterStage(Stage.DRIVE_TO_VIEW);
         // The follower only learns the new pose on its next update, so name the start here.
-        startRoute(startPose(), PATH_SPEED_FRACTION,
+        followLines(PATH_SPEED_FRACTION, startPose(),
                 fieldPose(HiveField.VIEW_X_INCHES, HiveField.VIEW_Y_INCHES));
     }
 
@@ -159,7 +156,7 @@ public abstract class ClaudeHiveAuto extends OpMode {
     private void runStage() {
         switch (stage) {
             case DRIVE_TO_VIEW:
-                if (isRouteFinished()) {
+                if (!follower.isBusy()) {
                     enterStage(Stage.LOOK);
                 }
                 break;
@@ -167,7 +164,7 @@ public abstract class ClaudeHiveAuto extends OpMode {
                 runLook();
                 break;
             case DRIVE_TO_SPOT:
-                if (isRouteFinished()) {
+                if (!follower.isBusy()) {
                     enterStage(Stage.AIM);
                     aimTimer.reset();
                 }
@@ -182,7 +179,7 @@ public abstract class ClaudeHiveAuto extends OpMode {
                 break;
             case RETURN:
             case EMERGENCY_RETURN:
-                if (isRouteFinished()) {
+                if (!follower.isBusy()) {
                     enterDone();
                 }
                 break;
@@ -253,7 +250,7 @@ public abstract class ClaudeHiveAuto extends OpMode {
                 alliance(), targetIsStartRaisedCell, spot.x(), spot.y())));
         // Finishes turning on the first leg, so the last leg is straight at the CELL's opening.
         double heading = HiveField.launchHeadingDegrees(targetIsStartRaisedCell);
-        startRoute(follower.pose(), PATH_SPEED_FRACTION,
+        followLines(PATH_SPEED_FRACTION, follower.pose(),
                 clearOfFrameSpot(targetIsStartRaisedCell, heading), spot);
     }
 
@@ -272,12 +269,12 @@ public abstract class ClaudeHiveAuto extends OpMode {
         launcher.stop();
         Pose pose = follower.pose();
         Pose park = fieldPose(HiveField.PARK_X_INCHES, HiveField.PARK_Y_INCHES);
-        if (redFrameY(pose) > HiveField.CLEAR_OF_FRAME_Y_INCHES) {
-            boolean onStartRaisedSide = redFrameX(pose) >= 0.0;
-            startRoute(pose, speedFraction,
+        if (HiveField.redFrame(alliance(), pose.y()) > HiveField.CLEAR_OF_FRAME_Y_INCHES) {
+            boolean onStartRaisedSide = HiveField.redFrame(alliance(), pose.x()) >= 0.0;
+            followLines(speedFraction, pose,
                     clearOfFrameSpot(onStartRaisedSide, HiveField.FACING_HIVE_DEGREES), park);
         } else {
-            startRoute(pose, speedFraction, park);
+            followLines(speedFraction, pose, park);
         }
     }
 
@@ -293,31 +290,17 @@ public abstract class ClaudeHiveAuto extends OpMode {
         stageTimes.append(String.format("%s %.1f  ", newStage, matchTimer.seconds()));
     }
 
-    /** Starts driving through these points, one straight path to each, starting at from. */
-    private void startRoute(Pose from, double speedFraction, Pose... points) {
-        route = points;
-        routeIndex = 0;
-        routeSpeedFraction = speedFraction;
-        drive(from, route[0]);
-    }
-
-    /** Moves on to the next point when a path ends. True once the last point is reached. */
-    private boolean isRouteFinished() {
-        if (follower.following()) {
-            return false;
+    /**
+     * Follows one Pedro path through these points, as the Pedro Pathing docs build one: a
+     * straight line to each point, turning evenly between their headings, at this share of top
+     * speed. {@code follower.isBusy()} is false once the robot has stopped at the last point.
+     */
+    private void followLines(double speedFraction, Pose... points) {
+        Path[] lines = new Path[points.length - 1];
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = line(points[i], points[i + 1]).linear(points[i], points[i + 1]);
         }
-        routeIndex++;
-        if (routeIndex < route.length) {
-            drive(follower.pose(), route[routeIndex]);
-            return false;
-        }
-        return true;
-    }
-
-    private void drive(Pose from, Pose target) {
-        Path path = Paths.line(from, target).linear(from, target)
-                .with(Constants.foresightConfig.maxPathSpeed.at(routeSpeedFraction));
-        follower.follow(path);
+        follower.follow(path(lines).with(Constants.foresightConfig.maxPathSpeed.at(speedFraction)));
     }
 
     private Pose startPose() {
@@ -336,16 +319,6 @@ public abstract class ClaudeHiveAuto extends OpMode {
 
     private Pose fieldPose(double xInches, double yInches) {
         return HiveField.pose(alliance(), xInches, yInches, HiveField.FACING_HIVE_DEGREES);
-    }
-
-    /** The robot's x as it would be written for Red. Blue's field is Red's turned 180 degrees. */
-    private double redFrameX(Pose pose) {
-        return alliance() == HiveField.Alliance.BLUE ? -pose.x() : pose.x();
-    }
-
-    /** The robot's y as it would be written for Red. */
-    private double redFrameY(Pose pose) {
-        return alliance() == HiveField.Alliance.BLUE ? -pose.y() : pose.y();
     }
 
     private void publishTelemetry() {

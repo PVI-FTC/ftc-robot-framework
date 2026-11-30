@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.KimCode.ClaudeKimCode;
 
-import com.pedropathing.api.Paths;
+import static com.pedropathing.api.Paths.line;
+import static com.pedropathing.api.Paths.path;
+
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -113,11 +115,6 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     private KimLauncher launcher;
     private Stage stage = Stage.DRIVE_TO_CORNER;
 
-    /** The points the robot drives through, one straight path to each. */
-    private Pose[] route = new Pose[0];
-    private int routeIndex;
-    private double routeSpeedFraction = PATH_SPEED_FRACTION;
-
     /** True while the Limelight says the robot is centered and at the scoring distance. */
     private boolean inPosition;
     /** The latest distance to the CELL from the Limelight, or NaN before the first one. */
@@ -148,14 +145,10 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         follower.setPose(startPose());
         enterStage(Stage.DRIVE_TO_CORNER);
         double cornerHeading = headingToRaisedCellDegrees();
-        route = new Pose[] {
-                HiveField.pose(alliance(), OFF_WALL_X_INCHES, OFF_WALL_Y_INCHES, cornerHeading),
-                HiveField.pose(alliance(), CORNER_X_INCHES, CORNER_Y_INCHES, cornerHeading)
-        };
-        routeIndex = 0;
-        routeSpeedFraction = PATH_SPEED_FRACTION;
         // The follower only learns the new pose on its next update, so name the start here.
-        drive(startPose(), route[0]);
+        followLines(PATH_SPEED_FRACTION, startPose(),
+                HiveField.pose(alliance(), OFF_WALL_X_INCHES, OFF_WALL_Y_INCHES, cornerHeading),
+                HiveField.pose(alliance(), CORNER_X_INCHES, CORNER_Y_INCHES, cornerHeading));
     }
 
     @Override
@@ -163,7 +156,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         checkClock();
         switch (stage) {
             case DRIVE_TO_CORNER:
-                if (isRouteFinished()) {
+                if (!follower.isBusy()) {
                     // Pedro pathing ends here; the Limelight drives from now on.
                     enterStage(Stage.LIMELIGHT_POSITION);
                     noTagsTimer.reset();
@@ -179,7 +172,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
                 break;
             case RETURN:
             case EMERGENCY_RETURN:
-                if (isRouteFinished()) {
+                if (!follower.isBusy()) {
                     enterDone();
                 }
                 break;
@@ -219,8 +212,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         if (seconds >= HARD_STOP_SECONDS) {
             enterDone();
         } else if (seconds >= EMERGENCY_RETURN_SECONDS
-                && (stage == Stage.DRIVE_TO_CORNER || stage == Stage.LIMELIGHT_POSITION
-                || stage == Stage.LAUNCH)) {
+                && stage != Stage.RETURN && stage != Stage.EMERGENCY_RETURN) {
             enterReturn(Stage.EMERGENCY_RETURN, EMERGENCY_PATH_SPEED_FRACTION);
         }
     }
@@ -228,8 +220,8 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
     /**
      * After Pedro: the Limelight drives the robot, through Pedro's manual mode, to the spot
      * {@link #IN_FRONT_OF_CELL_INCHES} straight out from the CELL's opening, turning to keep the
-     * tags centered, and fires once it is there. With no tags seen for {@link #NO_TAGS_TIME_LIMIT_SECONDS}, Pedro pathing parks the
-     * robot instead.
+     * tags centered, and fires once it is there. With no tags seen for
+     * {@link #NO_TAGS_TIME_LIMIT_SECONDS}, Pedro pathing parks the robot instead.
      */
     private void runLimelightPosition() {
         vision.update(follower.pose());
@@ -253,22 +245,11 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         // Spins up on the way, so the wheel is ready when the robot gets there.
         launcher.spinUpTo(HiveShotTable.speedForDistance(cellDistanceInches));
 
-        // Where the tags are on the field, from where the camera is and what it sees. A tag to
-        // the right has a positive angle, which is a smaller heading.
         Pose pose = follower.pose();
-        double heading = pose.heading();
         double aimError = cell.targetXDegrees();
-        double cameraX = pose.x() + HiveField.CAMERA_FORWARD_INCHES * Math.cos(heading);
-        double cameraY = pose.y() + HiveField.CAMERA_FORWARD_INCHES * Math.sin(heading);
-        double toTags = heading - Math.toRadians(aimError);
-        double tagsX = cameraX + cameraDistance * Math.cos(toTags);
-        double tagsY = cameraY + cameraDistance * Math.sin(toTags);
-
-        // The spot straight out from the CELL's opening. Written for Red, the raised CELL opens
-        // toward +x; Blue's field is turned 180 degrees.
-        double outward = alliance() == HiveField.Alliance.BLUE ? -1.0 : 1.0;
-        double errorX = tagsX + outward * IN_FRONT_OF_CELL_INCHES - pose.x();
-        double errorY = tagsY - pose.y();
+        Pose spot = scoringSpot(pose, cameraDistance, aimError);
+        double errorX = spot.x() - pose.x();
+        double errorY = spot.y() - pose.y();
         double distanceToSpot = Math.hypot(errorX, errorY);
 
         // The four tags span 13 inches, so only all of them together show the CELL's center.
@@ -281,9 +262,35 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
             return;
         }
 
+        follower.manual(powersToward(pose.heading(), errorX, errorY, aimError));
+    }
+
+    /**
+     * The spot {@link #IN_FRONT_OF_CELL_INCHES} straight out from the CELL's opening, from where
+     * the camera is and where it sees the tags. A tag to the right has a positive angle, which is
+     * a smaller heading.
+     */
+    private Pose scoringSpot(Pose pose, double cameraDistance, double aimError) {
+        double heading = pose.heading();
+        double cameraX = pose.x() + HiveField.CAMERA_FORWARD_INCHES * Math.cos(heading);
+        double cameraY = pose.y() + HiveField.CAMERA_FORWARD_INCHES * Math.sin(heading);
+        double toTags = heading - Math.toRadians(aimError);
+        double tagsX = cameraX + cameraDistance * Math.cos(toTags);
+        double tagsY = cameraY + cameraDistance * Math.sin(toTags);
+        // Written for Red, the raised CELL opens toward +x.
+        return new Pose(tagsX + HiveField.redFrame(alliance(), IN_FRONT_OF_CELL_INCHES), tagsY, 0.0);
+    }
+
+    /**
+     * Drive powers for Pedro's manual mode: toward the scoring spot, which is {@code errorX} and
+     * {@code errorY} away on the field, while turning to center the tags.
+     */
+    private static DrivePowers powersToward(double heading, double errorX, double errorY,
+            double aimError) {
         // Turns the field error into the robot's own forward and left.
         double forward = errorX * Math.cos(heading) + errorY * Math.sin(heading);
         double left = -errorX * Math.sin(heading) + errorY * Math.cos(heading);
+        double distanceToSpot = Math.hypot(errorX, errorY);
         double drivePower = Math.min(MAX_LIMELIGHT_POWER, distanceToSpot * DRIVE_POWER_PER_INCH);
         double scale = distanceToSpot > POSITION_TOLERANCE_INCHES
                 ? drivePower / distanceToSpot : 0.0;
@@ -292,7 +299,7 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
             // A negative turn turns right, toward a tag on the right.
             turn = limit(-aimError * TURN_POWER_PER_DEGREE);
         }
-        follower.manual(new DrivePowers(forward * scale, left * scale, turn));
+        return new DrivePowers(forward * scale, left * scale, turn);
     }
 
     /** Holds still in the scoring spot and fires the preloaded balls. */
@@ -318,16 +325,13 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         Pose pose = follower.pose();
         Pose park = HiveField.pose(alliance(), HiveField.PARK_X_INCHES, HiveField.PARK_Y_INCHES,
                 HiveField.FACING_HIVE_DEGREES);
-        if (redFrameX(pose) > OFF_WALL_X_INCHES) {
+        if (HiveField.redFrame(alliance(), pose.x()) > OFF_WALL_X_INCHES) {
             Pose offWall = HiveField.pose(alliance(), OFF_WALL_X_INCHES, OFF_WALL_Y_INCHES,
                     HiveField.FACING_HIVE_DEGREES);
-            route = new Pose[] {offWall, park};
+            followLines(speedFraction, pose, offWall, park);
         } else {
-            route = new Pose[] {park};
+            followLines(speedFraction, pose, park);
         }
-        routeIndex = 0;
-        routeSpeedFraction = speedFraction;
-        drive(pose, route[0]);
     }
 
     private void enterDone() {
@@ -336,28 +340,17 @@ public abstract class ClaudeCornerLockAuto extends OpMode {
         follower.stop();
     }
 
-    /** The robot's x as it would be written for Red. Blue's field is Red's turned 180 degrees. */
-    private double redFrameX(Pose pose) {
-        return alliance() == HiveField.Alliance.BLUE ? -pose.x() : pose.x();
-    }
-
-    /** Moves on to the next point when a path ends. True once the last point is reached. */
-    private boolean isRouteFinished() {
-        if (follower.following()) {
-            return false;
+    /**
+     * Follows one Pedro path through these points, as the Pedro Pathing docs build one: a
+     * straight line to each point, turning evenly between their headings, at this share of top
+     * speed. {@code follower.isBusy()} is false once the robot has stopped at the last point.
+     */
+    private void followLines(double speedFraction, Pose... points) {
+        Path[] lines = new Path[points.length - 1];
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = line(points[i], points[i + 1]).linear(points[i], points[i + 1]);
         }
-        routeIndex++;
-        if (routeIndex < route.length) {
-            drive(follower.pose(), route[routeIndex]);
-            return false;
-        }
-        return true;
-    }
-
-    private void drive(Pose from, Pose target) {
-        Path path = Paths.line(from, target).linear(from, target)
-                .with(Constants.foresightConfig.maxPathSpeed.at(routeSpeedFraction));
-        follower.follow(path);
+        follower.follow(path(lines).with(Constants.foresightConfig.maxPathSpeed.at(speedFraction)));
     }
 
     private void enterStage(Stage newStage) {

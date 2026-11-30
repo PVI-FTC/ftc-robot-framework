@@ -115,6 +115,14 @@ final class HiveField {
         return Math.hypot(cell.x() - xInches, cell.y() - yInches);
     }
 
+    /**
+     * Turns one of this alliance's x or y values into the value as it would be written for Red
+     * (or the other way round): Blue's field is Red's turned 180 degrees.
+     */
+    static double redFrame(Alliance alliance, double inches) {
+        return alliance == Alliance.BLUE ? -inches : inches;
+    }
+
     /** Turns a position written for Red into the position for this alliance. */
     static Pose pose(Alliance alliance, double xInches, double yInches, double headingDegrees) {
         double heading = Math.toRadians(headingDegrees);

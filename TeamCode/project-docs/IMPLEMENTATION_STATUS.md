@@ -12,6 +12,21 @@ PVI-FTC | Editable master guide
 - Last completed prompt: LP-10 Pedro tuning and path-readiness acceptance
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Claude autos simplified, following the Pedro Pathing docs (behavior unchanged). In
+  `ClaudeHiveAuto` and `ClaudeCornerLockAuto`, each route is now one Pedro path built the docs' way,
+  `path(line(a, b).linear(a, b), line(b, c).linear(b, c))`, followed with a single
+  `follower.follow(...)`. The autos check `!follower.isBusy()` (the docs' way to tell that a path
+  has finished) instead of stepping through their own list of points. That removes the route
+  array, index and speed fields and the `isRouteFinished`/`drive` methods from both autos. Corner
+  Lock's Limelight step is split into `scoringSpot` and `powersToward`. `HiveField.redFrame`
+  replaces the two autos' own Red/Blue flip methods. The docs recommend Ivy commands for
+  sequencing, but `AGENTS.md` rules out command frameworks without approval, so the stage machine
+  stays.
+  - Harness: all 12 Claude scratch runs pass, with stage times within 0.2 s of before. One
+    difference: in Hive Auto's stuck runs the robot still parks at 28.8 s, but because
+    `isBusy()` stays true while Pedro holds the end point, the auto reaches DONE at the 29.5 s
+    stop instead of at 28.9 s.
+  - `TeamCode:assembleDebug` and `git diff --check` pass.
 - Shots into the raised CELL (harness only): the Claude autos' launch spot moved about 1 in further
   from the CELL. In `HiveField`, `LAUNCH_X_INCHES` went from 52 to 53.1, which also moves
   `HiveAuto` and `ClaudeHiveAuto`. In `ClaudeCornerLockAuto`, `IN_FRONT_OF_CELL_INCHES` went from 41

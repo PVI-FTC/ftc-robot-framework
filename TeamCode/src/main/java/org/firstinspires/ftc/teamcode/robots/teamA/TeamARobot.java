@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.common.autonomous.AutonomousRobotControl;
 import org.firstinspires.ftc.teamcode.common.hardware.DriveHardware;
 import org.firstinspires.ftc.teamcode.common.hardware.RobotHardware;
+import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.common.subsystems.drive.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.common.subsystems.intake.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.common.subsystems.vision.VisionSubsystem;
@@ -26,11 +27,22 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
     private final VisionSubsystem visionSubsystem;
     private final TeamAOuttakeSubsystem outtakeSubsystem;
     private final TeamAIntakeLoopSubsystem intakeLoopSubsystem;
+    private final TeamAMq2Odometry mq2Odometry;
+    private final TeamAMq2DriveController mq2DriveController;
     private boolean hardwareInitialized;
 
     /** Creates Team A's robot with its geared drivetrain direction configuration. */
     public TeamARobot() {
-        this(new RobotHardware(new DriveHardware(
+        this(defaultHardware());
+    }
+
+    /** Creates the MQ2 composition with Pinpoint and Hive 1 aim lock. */
+    public static TeamARobot forMq2() {
+        return new TeamARobot(defaultHardware(), new TeamAMq2Odometry());
+    }
+
+    private static RobotHardware defaultHardware() {
+        return new RobotHardware(new DriveHardware(
                 DriveHardware.FRONT_RIGHT_MOTOR_NAME,
                 DriveHardware.REAR_LEFT_MOTOR_NAME,
                 DriveHardware.FRONT_LEFT_MOTOR_NAME,
@@ -39,7 +51,7 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
                 DcMotor.Direction.FORWARD,
                 DcMotor.Direction.REVERSE,
                 DcMotor.Direction.FORWARD),
-                new TeamAIntakeHardware()));
+                new TeamAIntakeHardware());
     }
 
     /**
@@ -48,12 +60,21 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
      * @param robotHardware the hardware wrappers owned by this robot
      */
     public TeamARobot(RobotHardware robotHardware) {
+        this(robotHardware, null);
+    }
+
+    private TeamARobot(RobotHardware robotHardware, TeamAMq2Odometry mq2Odometry) {
         if (robotHardware == null) {
             throw new IllegalArgumentException("Team A robot needs robot hardware.");
         }
 
         this.robotHardware = robotHardware;
-        driveSubsystem = new DriveSubsystem(robotHardware.getDriveHardware());
+        this.mq2Odometry = mq2Odometry;
+        mq2DriveController = mq2Odometry == null ? null
+                : new TeamAMq2DriveController(robotHardware.getDriveHardware(), mq2Odometry);
+        driveSubsystem = mq2DriveController == null
+                ? new DriveSubsystem(robotHardware.getDriveHardware())
+                : new DriveSubsystem(mq2DriveController);
         intakeSubsystem = new IntakeSubsystem(robotHardware.getIntakeHardware());
         visionSubsystem = new VisionSubsystem(robotHardware.getVisionHardware());
         outtakeSubsystem = new TeamAOuttakeSubsystem(mechanismHardware);
@@ -76,6 +97,7 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
         }
 
         robotHardware.initialize(hardwareMap);
+        if (mq2Odometry != null) mq2Odometry.initialize(hardwareMap);
         mechanismHardware.initialize(hardwareMap);
         hardwareInitialized = true;
         super.initialize();
@@ -84,6 +106,27 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
     /** Requests mecanum drive values for the next robot update. */
     public void drive(double forward, double strafe, double rotate) {
         driveSubsystem.drive(forward, strafe, rotate);
+    }
+
+    /** Polls Pinpoint during INIT, while the drive subsystem is disabled. */
+    public void updateMq2OdometryDuringInit() {
+        if (mq2Odometry != null) mq2Odometry.update();
+    }
+
+    public void toggleHiveAimLock() {
+        if (mq2DriveController != null) mq2DriveController.toggleAimLock();
+    }
+
+    public boolean isHiveAimLocked() {
+        return mq2DriveController != null && mq2DriveController.isAimLocked();
+    }
+
+    public PoseEstimate getMq2Pose() {
+        return driveSubsystem.getPoseEstimate();
+    }
+
+    public String getMq2OdometryStatus() {
+        return mq2Odometry == null ? "Unavailable" : mq2Odometry.getStatus();
     }
 
     /** Requests drivetrain behavior that applies the stored drive values. */

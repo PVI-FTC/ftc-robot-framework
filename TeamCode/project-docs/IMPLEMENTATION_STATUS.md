@@ -12,6 +12,16 @@ PVI-FTC | Editable master guide
 - Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- MQ2 now toggles Hive 1 aim lock at `(58, 54)` on a gamepad 1 A press followed by release.
+  D-pad Left release toggles the automatic intake loop. The other mechanism mappings are
+  unchanged. MQ2's Pinpoint localizer uses the tuned pod settings and recalibrates its IMU in
+  INIT. The first READY reading seeds the Pedro field pose at `(55.8, 8.4, 90 degrees)`.
+  The drive controller uses the tuned Pedro heading feedback for rotation while passing both
+  translation commands to the regular mecanum mixer. An unavailable pose disengages aim lock.
+  Driver Station telemetry reports Pinpoint status, pose, and lock state.
+- Added the MQ2-only `TeamARobot.forMq2()` composition, INIT odometry polling, aim toggle/state,
+  and pose/status queries. On-robot calibration, rotational response, and simultaneous mechanism
+  operation still need verification.
 - Added the `BIOBUZZ_SECOND_TEST_PATH` route to the **Paths** autonomous. Its two exported
   curves use the supplied poses and linear headings with a 1.0 target-speed fraction. The
   OpMode's INIT menu cycles through the original **Paths** route (0.80) and
@@ -93,12 +103,12 @@ PVI-FTC | Editable master guide
 - The earlier gamepad1 D-pad-down game-piece-count reset mapping in `TeamATeleOpMQ2` was replaced
   by the flower-ramp position controls. The `TeamARobot.resetGamePieceCount()` API remains
   available but is not currently mapped in this TeleOp.
-- Added Team A's non-blocking sensor-driven intake loop. A gamepad1 A-button release toggles the
-  loop; a new start is rejected while either outtake is launching or the stored count is four.
+- Added Team A's non-blocking sensor-driven intake loop. MQ2 now toggles the loop on gamepad 1
+  D-pad Left release. A new start is rejected while either outtake is launching or the count is four.
   While active, outtake bumper requests are ignored but drivetrain input remains live. The loop
   counts debounced intake-sensor Pollen and red/blue Nectar events, queues each Pollen for a timed
-  max-velocity midtake sort, and lets any queued sort finish before stopping. It stops on an
-  A-button release, a Pollen event at `pollenSensor`, or four held pieces, commanding
+  max-velocity midtake sort, and lets any queued sort finish before stopping. It stops on
+  D-pad Left release, a Pollen event at `pollenSensor`, or four held pieces, commanding
   `intakeMotor`, `midtakeMotor`, and `nectarServo` to zero. The midtake uses `setVelocity()` at the
   calculated 2,781.1 ticks/second maximum for a tunable 0.50 seconds. HSV classification combines a
   tunable 5 cm proximity gate, saturation/value gates, Pollen yellow and Nectar red/blue hue

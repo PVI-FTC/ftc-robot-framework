@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.core.input.InputManager;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot;
 
@@ -20,15 +21,25 @@ public class TeamATeleOpMQ2 extends OpMode {
     private InputManager driverInput;
     private TeamADpadInputManager dpadInput;
     private String intakeRequestStatus = "Not requested";
+    private boolean aimButtonPressed;
 
     @Override
     public void init() {
-        robot = new TeamARobot();
+        telemetry.addLine("Keep the robot still while Pinpoint calibrates.");
+        telemetry.update();
+        robot = TeamARobot.forMq2();
         robot.initialize(hardwareMap);
         driverInput = new InputManager(gamepad1);
         dpadInput = new TeamADpadInputManager(gamepad1);
 
-        telemetry.addData("Status", "Team A robot initialized");
+        publishAimTelemetry();
+        telemetry.update();
+    }
+
+    @Override
+    public void init_loop() {
+        robot.updateMq2OdometryDuringInit();
+        publishAimTelemetry();
         telemetry.update();
     }
 
@@ -45,7 +56,15 @@ public class TeamATeleOpMQ2 extends OpMode {
         driverInput.update();
         dpadInput.update();
 
-        if (driverInput.wasAJustReleased()) {
+        if (driverInput.wasAJustPressed()) {
+            aimButtonPressed = true;
+        }
+        if (driverInput.wasAJustReleased() && aimButtonPressed) {
+            robot.toggleHiveAimLock();
+            aimButtonPressed = false;
+        }
+
+        if (dpadInput.wasLeftJustReleased()) {
             boolean accepted = robot.toggleIntakeLoop();
             intakeRequestStatus = accepted
                     ? "Accepted"
@@ -96,6 +115,7 @@ public class TeamATeleOpMQ2 extends OpMode {
     }
 
     private void publishDriveTelemetry() {
+        publishAimTelemetry();
         telemetry.addData("Drive State", robot.getDriveStateName());
         telemetry.addData("Forward", robot.getRequestedForward());
         telemetry.addData("Strafe", robot.getRequestedStrafe());
@@ -126,5 +146,15 @@ public class TeamATeleOpMQ2 extends OpMode {
         telemetry.addData("Vision State", robot.getVisionStateName());
         telemetry.addData("Vision Available", robot.isVisionAvailable());
         telemetry.update();
+    }
+
+    private void publishAimTelemetry() {
+        telemetry.addData("Pinpoint", robot.getMq2OdometryStatus());
+        telemetry.addData("Hive 1 aim lock", robot.isHiveAimLocked() ? "ON" : "OFF");
+        PoseEstimate pose = robot.getMq2Pose();
+        if (pose.isAvailable()) {
+            telemetry.addData("Pedro pose (in, deg)", "%.2f, %.2f, %.1f",
+                    pose.getXInches(), pose.getYInches(), Math.toDegrees(pose.getHeadingRadians()));
+        }
     }
 }

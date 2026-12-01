@@ -18,13 +18,13 @@ confirmed or generated during this new tuning run. Do not copy them from old Tea
 
 ## Current repository state
 
-The repository is now at phase 2/3:
+The repository is ready for combined verification in phase 4.
 
 - Pedro runtime follower creation fails closed in `pedro/Constants.java`.
 - The old Team A Pedro diagnostic and path selector are disabled.
-- Fresh Mecanum and Pinpoint AutoTune Java output is installed in `pedro/Constants.java`.
-- `pedro/Tuning.java` exposes the localization Tests procedure and Foresight Tuner, while keeping
-  the two initial tuners available for a deliberate rerun.
+- Fresh Mecanum, Pinpoint, and Foresight AutoTune output is installed in `pedro/Constants.java`.
+- The AutoTune **Tests** procedure uses all three configs to construct its verification follower.
+  The Mecanum, Pinpoint, and Foresight tuners remain available for reruns.
 - No old Team A path or tuning value is accepted as current.
 
 Do not re-enable runtime pathing until every phase below is complete.
@@ -138,14 +138,17 @@ with those exact configs. Build/upload, open AutoTune, select **Foresight Proced
 
 ## Phase 4: combined verification
 
-After installing the complete Foresight output and wiring all three configs into `Constants.create`:
+Upload the build with the generated Foresight output installed. AutoTune constructs its own
+verification follower from the three generated configs.
 
 1. Build/upload and select **Tests Procedure**.
 2. Repeat **Odometry Test**.
-3. Run **Hold Test** and gently displace the robot to inspect correction.
+3. Run **Hold Test** and observe settling. If checking disturbance recovery, stop before
+   approaching the robot and use a supervised test method that keeps people clear of its motion.
 4. Run **Line Test** in an open area. Its default is a continuous 48-inch forward/back path; STOP
    ends it.
-5. Run **Curved Test** and **Interpolation Test** only after Line Test is stable.
+5. Run **Curve Test** and **Interpolation Test** after Line Test is stable. Select each one from
+   the **Test** dropdown. Press Driver Station STOP between runs and reset the physical start pose.
 6. Record endpoint error, overshoot, oscillation, drift, and STOP/cancel behavior.
 7. Only after these checks pass should Team A's runtime/path-following gates be reopened.
 
@@ -179,7 +182,7 @@ Use `https://visualizer.pedropathing.com/` only after tuning is accepted.
 | Mecanum | Generated names/directions installed; raised-wheel confirmation | Passed: all requested directions worked as planned |
 | Pinpoint | `pinpointDevice`, 4-Bar pod, generated directions/offsets | Passed automated X/Y/heading checks |
 | Localization | Forward/left/CCW signs and measured moves | Passed: X 23.036 in, Y 24.200 in, 90-degree CCW reported 1.600 rad |
-| Foresight | Complete fresh Java output from all procedure stages | Pending |
+| Foresight | Complete fresh Java output from all procedure stages | Installed |
 | Combined tests | Odometry, Hold, Line, Curved, Interpolation, STOP | Pending |
 | First path | Saved `.pp`, reviewed Java, measured start/end test | Pending |
 

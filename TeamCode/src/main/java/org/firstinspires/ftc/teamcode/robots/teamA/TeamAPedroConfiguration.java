@@ -52,9 +52,7 @@ public final class TeamAPedroConfiguration {
 
     private static TeamAPedroConfiguration resetForPedro3AutoTune() {
         return new TeamAPedroConfiguration(
-                "Team A Pedro 3 Mecanum and Pinpoint AutoTune results are installed. "
-                        + "Complete localization verification and Foresight AutoTune before "
-                        + "runtime initialization.",
+                "Team A Pedro 3 runtime is locked pending combined AutoTune verification.",
                 null, null, null, null, false, false);
     }
 

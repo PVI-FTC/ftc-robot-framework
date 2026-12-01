@@ -8,10 +8,15 @@ PVI-FTC | Editable master guide
 
 ## Repository baseline
 - Source repository: PVI-FTC fork of FtcRobotController
-- Current sequential prompt: Team A Pedro 3 localization verification and Foresight AutoTune
-- Last completed prompt: fresh Team A Mecanum and Pinpoint AutoTune output installed
+- Current sequential prompt: Team A Pedro 3 combined AutoTune verification
+- Last completed prompt: fresh Team A Foresight AutoTune output installed
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Installed all Team A Foresight AutoTune coefficients at their supplied precision. The existing
+  `Tuning.localizationTests()` registration now supplies Foresight alongside the tuned Mecanum
+  and Pinpoint configs. AutoTune can construct a follower for Hold, Line, Curve, and Interpolation
+  tests. Runtime follower creation remains gated on combined verification. No public signatures
+  changed.
 - Installed the complete fresh Pedro 3 Mecanum and Pinpoint AutoTune Java output supplied by Team A.
   The generated physical motor-location mapping is `frontLeft=rearRight`,
   `frontRight=frontLeft`, `backLeft=rearLeft`, and `backRight=frontRight`, with the generated left
@@ -1017,10 +1022,9 @@ current Pedro 3 implementation.
 - TeamCode build command (Windows): `.\gradlew.bat TeamCode:assembleDebug`
 - Latest result: `BUILD SUCCESSFUL`; `git diff --check` passed.
 ## Known limitations and TODO items
-- Team A Pedro runtime pathing remains intentionally unavailable. Mecanum and Pinpoint output is
-  installed, but `Constants.create()` continues to throw until physical localization verification
-  passes and complete fresh Foresight output is installed. The old Team A path classes remain
-  disabled/inert history and must not be reused as the first new path.
+- Team A Pedro runtime pathing awaits combined AutoTune verification. All three generated configs
+  are installed. `Constants.create()` still throws so the existing Hive caller cannot start its
+  legacy route. The first new path will use a fresh Visualizer design.
 - Team A's color gain, proximity, HSV, debounce, 0.50-second Pollen sort duration, and continuous
   servo power are safe software starting values, not physically calibrated results. Tune them from
   MQ2 telemetry with the mounted sensors and real yellow Pollen plus both red and blue Nectar. The
@@ -1031,16 +1035,13 @@ current Pedro 3 implementation.
   interfaces, directions, run modes, and velocity requests but does not select a motor model. The
   temporary `nectarServo` direction, `flowerRampServo` zero position, and all new Team A hardware
   mappings still require physical verification before powered mechanism testing.
-- `KimCode/TeleopV1` and Hive autonomous compile but cannot create a follower while the Team A
-  clean-retune gate is closed. The empty `foresightConfig` field exists only to satisfy Hive path
-  construction at compile time and is not a usable tune.
-- Mecanum, Pinpoint, localization Tests, and Foresight procedures are registered. The Tests
-  procedure deliberately supplies a null algorithm until fresh Foresight output is installed.
+- Mecanum, Pinpoint, Foresight, and combined Tests procedures are registered. The combined
+  Tests procedure uses the installed Foresight config.
 - Earlier LP-10 velocities, heading PIDF, Predictive Braking coefficients, `P=0.15`, and the `0.97`
   parametric-end constraint are historical Pedro 2 evidence. They are not verified Pedro 3 tuning
   results and must not be used to open the current path-following gate.
-- No successful physical hardware validation has been recorded for this Pedro 3 integration. The
-  build proves compilation and packaging only.
+- Team A reported successful drivetrain-direction and Pinpoint checks. Physical verification
+  of the combined follower remains pending.
 - Older LP-09/LP-10 records describe hardware and tuning checks made with the former Pedro 2
   implementation. They do not establish Pedro 3 localization, tuning, or path readiness.
 - Configure branch protection and pull-request review.

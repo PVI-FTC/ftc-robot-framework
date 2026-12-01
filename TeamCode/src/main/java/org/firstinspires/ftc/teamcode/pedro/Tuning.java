@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.pedropathing.tuning.autotune.Procedure;
@@ -10,7 +11,7 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 
-/** Initial Team A Pedro 3 AutoTune entry points. Later stages are added after these results. */
+/** Team A Pedro 3 AutoTune and combined verification entry points. */
 public final class Tuning {
     private Tuning() {}
 
@@ -24,13 +25,13 @@ public final class Tuning {
         return new PinpointTuner();
     }
 
-    /** Official drivetrain/localization tests; Foresight remains deliberately absent here. */
+    /** Pedro's Tests procedure uses the three generated Team A configurations. */
     @Tuner
     public static Procedure localizationTests() {
         return new Tests(
                 hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig),
                 hardwareMap -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig),
-                null);
+                () -> new Foresight(Constants.foresightConfig));
     }
 
     /** Foresight AutoTune using only the freshly generated drivetrain and localizer configs. */

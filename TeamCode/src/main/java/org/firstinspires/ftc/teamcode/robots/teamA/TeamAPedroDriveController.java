@@ -45,7 +45,11 @@ public final class TeamAPedroDriveController implements DriveController {
     }
 
     @Override public void stop() {
-        if (follower != null) follower.stop();
+        if (follower != null) {
+            follower.stop();
+            // Pedro stop() changes mode. Zero the output immediately, including on FTC STOP.
+            follower.drivetrain.stop();
+        }
         manualStarted = false;
     }
 

@@ -4,6 +4,7 @@ import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.PinpointConfig;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /** Team A-only Pedro 3 configuration. Powered permissions remain explicit. */
 public final class TeamAPedroConfiguration {
@@ -48,6 +49,12 @@ public final class TeamAPedroConfiguration {
 
     public static TeamAPedroConfiguration restrictedManualTestConfiguration() {
         return resetForPedro3AutoTune();
+    }
+
+    /** Uses the current AutoTune results for the new Paths autonomous. */
+    public static TeamAPedroConfiguration pathsAutonomousConfiguration() {
+        return new TeamAPedroConfiguration(null, Constants.foresightConfig,
+                Constants.drivetrainConfig, Constants.localizerConfig, null, false, true);
     }
 
     private static TeamAPedroConfiguration resetForPedro3AutoTune() {

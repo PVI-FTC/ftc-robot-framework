@@ -9,7 +9,10 @@ public enum TeamAPedroPathRoute {
     LP11_PILOT("LP-11 Pilot (24 in)", 0.0, 0.0, 0.0, 24.0, 0.0, 0.0),
     DECODE_ROUTE("DECODE Route", 56.0, 8.0, 90.0, 48.0, 81.0, 135.0),
     CURVING_TEST("Curving Test", 56.0, 8.0, 90.0, 24.30746863099743, 93.82603876301096, 179.84797452163),
-    ILLEGAL_PATH("Illegal Path", 56.0, 8.0, 90.0, 103.42511867493754, 32.68189726856656, 90.0);
+    ILLEGAL_PATH("Illegal Path", 56.0, 8.0, 90.0, 103.42511867493754, 32.68189726856656, 90.0),
+    PATHS("Paths", 55.8068, 8.3863, 90.0, 15.5541, 106.8829, 180.0),
+    BIOBUZZ_SECOND_TEST_PATH("BIOBUZZ_Second_Test_Path",
+            55.8068, 8.3863, 90.0, 13.8156, 92.0085, 90.0);
 
     private final String displayName;
     private final double startXInches, startYInches, startHeadingDegrees;
@@ -41,6 +44,8 @@ public enum TeamAPedroPathRoute {
 
     Path build(Follower follower) {
         switch (this) {
+            case PATHS: return TeamAPaths.build(this);
+            case BIOBUZZ_SECOND_TEST_PATH: return TeamAPaths.buildBiobuzzSecondTest(this);
             case LP11_PILOT: return TeamAPedroPilotPath.build(follower);
             case DECODE_ROUTE: return TeamAPedroDecodePath.build(follower);
             case CURVING_TEST: return TeamAPedroCurvingTestPath.build(follower);

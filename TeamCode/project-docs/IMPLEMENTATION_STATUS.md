@@ -8,10 +8,23 @@ PVI-FTC | Editable master guide
 
 ## Repository baseline
 - Source repository: PVI-FTC fork of FtcRobotController
-- Current sequential prompt: Team A Pedro 3 combined AutoTune verification
-- Last completed prompt: fresh Team A Foresight AutoTune output installed
+- Current sequential prompt: Team A Paths autonomous on-robot validation
+- Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Added the `BIOBUZZ_SECOND_TEST_PATH` route to the **Paths** autonomous. Its two exported
+  curves use the supplied poses and linear headings with a 1.0 target-speed fraction. The
+  OpMode's INIT menu cycles through the original **Paths** route (0.80) and
+  **BIOBUZZ_Second_Test_Path** (1.0) with gamepad 1 D-pad Up/Down. START sets the selected
+  route's start pose and runs that route through the existing non-blocking path step.
+- Added the **Paths** autonomous (`TeamAPathsAuto`, group **Team A**). It sets the supplied
+  start pose and runs both exported Bézier curves as one Pedro path through one non-blocking
+  `TeamAPedroPathStep`. The path uses the exported control points and per-curve linear headings
+  with a 0.80 target-speed fraction. The drivetrain receives zero output on completion and FTC
+  STOP.
+- Added `TeamAPedroPathRoute.PATHS` and `TeamAPedroConfiguration.pathsAutonomousConfiguration()`.
+  The new OpMode uses the current Mecanum, Pinpoint, and Foresight results. Team A opted to skip
+  the combined AutoTune test sequence before implementing this route.
 - Installed all Team A Foresight AutoTune coefficients at their supplied precision. The existing
   `Tuning.localizationTests()` registration now supplies Foresight alongside the tuned Mecanum
   and Pinpoint configs. AutoTune can construct a follower for Hold, Line, Curve, and Interpolation
@@ -1022,9 +1035,9 @@ current Pedro 3 implementation.
 - TeamCode build command (Windows): `.\gradlew.bat TeamCode:assembleDebug`
 - Latest result: `BUILD SUCCESSFUL`; `git diff --check` passed.
 ## Known limitations and TODO items
-- Team A Pedro runtime pathing awaits combined AutoTune verification. All three generated configs
-  are installed. `Constants.create()` still throws so the existing Hive caller cannot start its
-  legacy route. The first new path will use a fresh Visualizer design.
+- The Team A Paths autonomous is available for a supervised on-robot run. Field clearance,
+  endpoint accuracy, and STOP behavior still need on-robot confirmation. Legacy Team A Pedro
+  entry points retain their existing locks.
 - Team A's color gain, proximity, HSV, debounce, 0.50-second Pollen sort duration, and continuous
   servo power are safe software starting values, not physically calibrated results. Tune them from
   MQ2 telemetry with the mounted sensors and real yellow Pollen plus both red and blue Nectar. The

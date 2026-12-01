@@ -8,10 +8,38 @@ PVI-FTC | Editable master guide
 
 ## Repository baseline
 - Source repository: PVI-FTC fork of FtcRobotController
-- Current sequential prompt: LP-11 four-path Pedro selector ready for deployment review
-- Last completed prompt: LP-10 Pedro tuning and path-readiness acceptance
+- Current sequential prompt: Team A Pedro 3 localization verification and Foresight AutoTune
+- Last completed prompt: fresh Team A Mecanum and Pinpoint AutoTune output installed
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Installed the complete fresh Pedro 3 Mecanum and Pinpoint AutoTune Java output supplied by Team A.
+  The generated physical motor-location mapping is `frontLeft=rearRight`,
+  `frontRight=frontLeft`, `backLeft=rearLeft`, and `backRight=frontRight`, with the generated left
+  channels reversed and right channels forward. Pinpoint uses `pinpointDevice`, the goBILDA 4-Bar
+  pod profile, X/Y offsets `-5.904318741926058`/`-5.870701947550136` inches, and both encoders
+  forward. Added the official localization Tests procedure with a null algorithm and the Foresight
+  tuner using exactly these configs. Runtime follower creation and Team A pathing remain locked
+  until localization verification and a complete fresh Foresight configuration are accepted.
+- Team A reported that the fresh Pedro 3 raised-wheel Driving Test produced every requested
+  direction as planned. The generated motor names and directions are accepted without manual
+  alteration. This opens the localization-verification stage only; it does not open runtime
+  follower creation or path following.
+- Team A's fresh Pedro 3 Odometry Test reported X pod, Y pod, and heading all `Good`, with final
+  pose `(25.83, 16.306, 1.858 rad)`. Measured checks reported X `23.036 in` for a 24-inch forward
+  move (error `-0.964 in`, about `-4.0%`), Y `24.200 in` for a 24-inch left move (error
+  `+0.200 in`, about `+0.8%`), and `1.600 rad` (`91.7 degrees`) for a 90-degree counterclockwise
+  rotation. Direction, scale, and heading checks are accepted for Foresight AutoTune. Runtime
+  follower creation and path following remain locked until fresh Foresight output and combined
+  tests are accepted.
+- Reset Team A's Pedro 3 integration so previous Pedro values and paths cannot be mistaken for a
+  current tune. `pedro/Constants.create()` now fails closed, the old Team A Pedro diagnostic and
+  path selector are disabled, and `TeamAPedroConfiguration` exposes no manual-drive or
+  path-following readiness. Removed the old runtime motor directions, Pinpoint name/offsets/pod
+  directions, and Foresight values from the active configuration. The first AutoTune stage exposes
+  only the official Mecanum and Pinpoint procedures. Replaced the Pedro setup reference with a
+  Pedro 3 workflow for the known `pinpointDevice` hardware name and two goBILDA 4-Bar 32 mm pods.
+  Fresh generated Mecanum and Pinpoint Java blocks are the next required inputs; no physical tune
+  or path is claimed complete.
 - Added Team A's required regular `flowerRampServo` through `TeamAMechanismHardware`. It is moved
   to position `0.60` during hardware initialization and when either Team A TeleOp starts, then to
   the safe position `0.0` when the robot stops. In `TeamATeleOpMQ2`, a gamepad1 D-pad Up press moves
@@ -129,20 +157,16 @@ PVI-FTC | Editable master guide
   right-stick X and left-stick X inputs before passing them to Pedro's manual drive API. Forward
   and reverse mappings are unchanged; this corrects left/right rotation and strafe direction at
   the TeleOp input boundary.
-- Pedro 3 migration completed in the current working tree: `revhub:3.0.2` and `tuning:1.0.1`
-  replace the Pedro 2 artifacts. The Pedro 3 `pedro/procedures` sources are present, with
-  `Constants.java` and `Tuning.java` copied directly from the reference `pedro3` project.
-  Mecanum, Pinpoint, and the incomplete Foresight tuner are registered as in that reference.
-  Existing Pedro 2-era Team A paths and the autonomous route selector were adapted to the
-  Pedro 3 APIs. The obsolete Pedro 2 monolithic tuner was removed.
+- Pedro 3 dependencies remain `revhub:3.0.2` and `tuning:1.0.1`, and the version-matched
+  `pedro/procedures` sources remain available. The clean-retune state intentionally registers only
+  Mecanum and Pinpoint procedures; Foresight and Tests will be registered after fresh drivetrain
+  and localizer Java output is installed. Old adapted paths remain disabled history.
 - Added independent `KimCode/TeleopV1.java`, adapted from the reference `pedro3` project. It does
   not depend on `TeamAPedroRobot` or `TeamAPedroPathStep`, uses `InputManager`, and owns follower
   and Limelight access in a private controller within the one-file KimCode entry point.
-- Current verification: `git diff --check` and
-  `.\gradlew.bat --no-daemon --console=plain TeamCode:assembleDebug` pass with RevHub `3.0.2`.
-  This is a software/build verification only; physical wiring, tuning, and path accuracy remain
-  hardware-validation tasks. The copied reference `pedro/Constants.java` intentionally leaves
-  `Constants.create()` as `return null` until the team completes its Foresight configuration.
+- Current verification: `git diff --check` and `.\gradlew.bat TeamCode:assembleDebug` pass with
+  RevHub `3.0.2`. This is software/build verification only. `Constants.create()` throws a clear
+  exception until complete fresh Mecanum, Pinpoint, and Foresight configuration is installed.
 
 ### Historical records below
 
@@ -993,6 +1017,10 @@ current Pedro 3 implementation.
 - TeamCode build command (Windows): `.\gradlew.bat TeamCode:assembleDebug`
 - Latest result: `BUILD SUCCESSFUL`; `git diff --check` passed.
 ## Known limitations and TODO items
+- Team A Pedro runtime pathing remains intentionally unavailable. Mecanum and Pinpoint output is
+  installed, but `Constants.create()` continues to throw until physical localization verification
+  passes and complete fresh Foresight output is installed. The old Team A path classes remain
+  disabled/inert history and must not be reused as the first new path.
 - Team A's color gain, proximity, HSV, debounce, 0.50-second Pollen sort duration, and continuous
   servo power are safe software starting values, not physically calibrated results. Tune them from
   MQ2 telemetry with the mounted sensors and real yellow Pollen plus both red and blue Nectar. The
@@ -1003,12 +1031,11 @@ current Pedro 3 implementation.
   interfaces, directions, run modes, and velocity requests but does not select a motor model. The
   temporary `nectarServo` direction, `flowerRampServo` zero position, and all new Team A hardware
   mappings still require physical verification before powered mechanism testing.
-- `pedro/Constants.java` is copied from the local `pedro3` project and `create()` intentionally
-  returns `null`. `KimCode/TeleopV1` therefore compiles but cannot drive until the team completes
-  constants and constructs the follower.
-- Mecanum, Pinpoint, and Foresight procedures are registered. The local reference has not completed
-  Foresight tuning; generated values still need review and must be copied into the Pedro 3
-  `ForesightConfig`. Pinpoint configuration also remains unfinished in the reference Constants file.
+- `KimCode/TeleopV1` and Hive autonomous compile but cannot create a follower while the Team A
+  clean-retune gate is closed. The empty `foresightConfig` field exists only to satisfy Hive path
+  construction at compile time and is not a usable tune.
+- Mecanum, Pinpoint, localization Tests, and Foresight procedures are registered. The Tests
+  procedure deliberately supplies a null algorithm until fresh Foresight output is installed.
 - Earlier LP-10 velocities, heading PIDF, Predictive Braking coefficients, `P=0.15`, and the `0.97`
   parametric-end constraint are historical Pedro 2 evidence. They are not verified Pedro 3 tuning
   results and must not be used to open the current path-following gate.

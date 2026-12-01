@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.opmodes.testing;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.core.input.InputManager;
@@ -11,6 +12,7 @@ import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroRobot;
 
 /** Narrow LP-09 diagnostic for unpowered localization and restricted raised-wheel checks. */
 @TeleOp(name = "Team A Pedro Diagnostic", group = "Testing")
+@Disabled
 public final class TeamAPedroDiagnostic extends OpMode {
     private static final double RESTRICTED_COMMAND = 0.20;
 

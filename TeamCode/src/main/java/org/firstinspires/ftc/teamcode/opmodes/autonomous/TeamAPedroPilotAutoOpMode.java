@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.autonomous;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.common.autonomous.AutoSequence;
 import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
@@ -11,6 +12,7 @@ import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroRobot;
 
 /** Team A Pedro 3 autonomous route selector without the removed Pedro 2 telemetry selector. */
 @Autonomous(name = "Team A Pedro Paths", group = "Team A Testing")
+@Disabled
 public final class TeamAPedroPilotAutoOpMode extends OpMode {
     private static final TeamAPedroPathRoute[] ROUTES = TeamAPedroPathRoute.values();
     private int routeIndex;

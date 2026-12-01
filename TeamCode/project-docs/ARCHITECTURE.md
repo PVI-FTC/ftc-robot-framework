@@ -138,6 +138,15 @@ The baseline intentionally defers:
 This section records the current design and safety boundaries for the Pedro Pathing pilot.
 `IMPLEMENTATION_STATUS.md` remains the record of code that actually exists.
 
+### Current clean-retune state
+- Team A's earlier Pedro constants, tuning acceptance, and paths are not valid inputs to the new
+  setup. Runtime follower creation and the old diagnostic/path-selector OpModes remain fail-closed
+  until new Pedro 3 Mecanum, Pinpoint, and Foresight AutoTune output is physically generated and
+  verified.
+- The only accepted Pinpoint facts before AutoTune are the hardware-map name `pinpointDevice` and
+  two goBILDA 4-Bar Odometry Pods with 32 mm wheels. Offsets and encoder directions are measured
+  outputs, not architectural defaults.
+
 ### Team-selectable composition
 - The existing `TeamARobot` remains the simple Team A robot and continues to use the shared baseline drivetrain.
 - The separate `TeamAPedroRobot` is the Team A pilot composition. Other teams remain free to keep the simple robot or later provide their own team-specific pathing composition.

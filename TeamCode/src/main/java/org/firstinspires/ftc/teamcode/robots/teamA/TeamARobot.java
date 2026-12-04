@@ -20,6 +20,22 @@ import org.firstinspires.ftc.teamcode.core.robot.Robot;
  * responsibility for behavior and hardware access.</p>
  */
 public class TeamARobot extends Robot implements AutonomousRobotControl {
+    /** Hive targets for MQ2's First Starting Position. */
+    public enum FirstStartHive {
+        HIVE_1(58, 54),
+        HIVE_2(58, 86),
+        HIVE_3(84, 54),
+        HIVE_4(84, 86);
+
+        final double x;
+        final double y;
+
+        FirstStartHive(double x, double y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
     private final RobotHardware robotHardware;
     private final TeamAMechanismHardware mechanismHardware = new TeamAMechanismHardware();
     private final DriveSubsystem driveSubsystem;
@@ -36,7 +52,7 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
         this(defaultHardware());
     }
 
-    /** Creates the MQ2 composition with Pinpoint and Hive 1 aim lock. */
+    /** Creates the MQ2 composition with Pinpoint and hive aim lock for the First Starting Position. */
     public static TeamARobot forMq2() {
         return new TeamARobot(defaultHardware(), new TeamAMq2Odometry());
     }
@@ -115,6 +131,17 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
 
     public void toggleHiveAimLock() {
         if (mq2DriveController != null) mq2DriveController.toggleAimLock();
+    }
+
+    /** Selects an MQ2 target while aim lock is off. */
+    public void selectMq2Hive(FirstStartHive hive) {
+        if (mq2DriveController != null && hive != null) {
+            mq2DriveController.selectHive(hive);
+        }
+    }
+
+    public FirstStartHive getSelectedMq2Hive() {
+        return mq2DriveController == null ? null : mq2DriveController.getSelectedHive();
     }
 
     public boolean isHiveAimLocked() {

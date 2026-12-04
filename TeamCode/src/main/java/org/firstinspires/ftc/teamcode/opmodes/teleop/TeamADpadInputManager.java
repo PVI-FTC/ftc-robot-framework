@@ -11,6 +11,8 @@ final class TeamADpadInputManager {
     private boolean down;
     private boolean previousLeft;
     private boolean left;
+    private boolean previousRight;
+    private boolean right;
 
     TeamADpadInputManager(Gamepad gamepad) {
         if (gamepad == null) {
@@ -23,6 +25,8 @@ final class TeamADpadInputManager {
         previousDown = down;
         left = gamepad.dpad_left;
         previousLeft = left;
+        right = gamepad.dpad_right;
+        previousRight = right;
     }
 
     void update() {
@@ -32,6 +36,8 @@ final class TeamADpadInputManager {
         down = gamepad.dpad_down;
         previousLeft = left;
         left = gamepad.dpad_left;
+        previousRight = right;
+        right = gamepad.dpad_right;
     }
 
     boolean wasUpJustPressed() {
@@ -44,5 +50,13 @@ final class TeamADpadInputManager {
 
     boolean wasLeftJustReleased() {
         return !left && previousLeft;
+    }
+
+    boolean wasLeftJustPressed() {
+        return left && !previousLeft;
+    }
+
+    boolean wasRightJustPressed() {
+        return right && !previousRight;
     }
 }

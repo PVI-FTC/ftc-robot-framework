@@ -6,11 +6,11 @@ import org.firstinspires.ftc.teamcode.common.hardware.DriveHardware;
 import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.common.subsystems.drive.MecanumDriveController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot.FirstStartHive;
 
-/** Adds Hive 1 heading feedback to MQ2's existing robot-relative mecanum drive. */
+/** Adds hive heading feedback to MQ2's existing robot-relative mecanum drive. */
 final class TeamAMq2DriveController extends MecanumDriveController {
-    private static final double HIVE_X = 58.0;
-    private static final double HIVE_Y = 54.0;
+    private FirstStartHive selectedHive = FirstStartHive.HIVE_1;
 
     private final TeamAMq2Odometry odometry;
     private final Controller headingFeedback = Constants.foresightConfig.headingFeedback.get();
@@ -30,6 +30,16 @@ final class TeamAMq2DriveController extends MecanumDriveController {
         return aimLocked;
     }
 
+    void selectHive(FirstStartHive hive) {
+        if (!aimLocked) {
+            selectedHive = hive;
+        }
+    }
+
+    FirstStartHive getSelectedHive() {
+        return selectedHive;
+    }
+
     @Override
     public void updateManualDrive(double forward, double strafe, double rotate) {
         odometry.update();
@@ -47,8 +57,8 @@ final class TeamAMq2DriveController extends MecanumDriveController {
     }
 
     private double aimRotation(PoseEstimate pose) {
-        double dx = HIVE_X - pose.getXInches();
-        double dy = HIVE_Y - pose.getYInches();
+        double dx = selectedHive.x - pose.getXInches();
+        double dy = selectedHive.y - pose.getYInches();
         // The bearing is undefined at the target.
         if (Math.hypot(dx, dy) < 1e-6) return 0.0;
 

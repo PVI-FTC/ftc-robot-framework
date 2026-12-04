@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.core.input.InputManager;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot;
+import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot.FirstStartHive;
 
 /**
  * Team A's MQ2 iterative TeleOp for four-wheel mecanum drive.
@@ -20,6 +21,7 @@ public class TeamATeleOpMQ2 extends OpMode {
     private TeamARobot robot;
     private InputManager driverInput;
     private TeamADpadInputManager dpadInput;
+    private TeamADpadInputManager hiveInput;
     private String intakeRequestStatus = "Not requested";
     private boolean aimButtonPressed;
 
@@ -31,6 +33,7 @@ public class TeamATeleOpMQ2 extends OpMode {
         robot.initialize(hardwareMap);
         driverInput = new InputManager(gamepad1);
         dpadInput = new TeamADpadInputManager(gamepad1);
+        hiveInput = new TeamADpadInputManager(gamepad2);
 
         publishAimTelemetry();
         telemetry.update();
@@ -47,6 +50,7 @@ public class TeamATeleOpMQ2 extends OpMode {
     public void start() {
         driverInput.update();
         dpadInput.update();
+        hiveInput.update();
         robot.resetFlowerRampServo();
         robot.enableManualDrive();
     }
@@ -55,6 +59,8 @@ public class TeamATeleOpMQ2 extends OpMode {
     public void loop() {
         driverInput.update();
         dpadInput.update();
+        hiveInput.update();
+        selectHiveFromDpad();
 
         if (driverInput.wasAJustPressed()) {
             aimButtonPressed = true;
@@ -114,6 +120,18 @@ public class TeamATeleOpMQ2 extends OpMode {
         }
     }
 
+    private void selectHiveFromDpad() {
+        if (hiveInput.wasLeftJustPressed()) {
+            robot.selectMq2Hive(FirstStartHive.HIVE_1);
+        } else if (hiveInput.wasRightJustPressed()) {
+            robot.selectMq2Hive(FirstStartHive.HIVE_2);
+        } else if (hiveInput.wasUpJustPressed()) {
+            robot.selectMq2Hive(FirstStartHive.HIVE_3);
+        } else if (hiveInput.wasDownJustPressed()) {
+            robot.selectMq2Hive(FirstStartHive.HIVE_4);
+        }
+    }
+
     private void publishDriveTelemetry() {
         publishAimTelemetry();
         telemetry.addData("Drive State", robot.getDriveStateName());
@@ -150,7 +168,8 @@ public class TeamATeleOpMQ2 extends OpMode {
 
     private void publishAimTelemetry() {
         telemetry.addData("Pinpoint", robot.getMq2OdometryStatus());
-        telemetry.addData("Hive 1 aim lock", robot.isHiveAimLocked() ? "ON" : "OFF");
+        telemetry.addData("Selected hive", robot.getSelectedMq2Hive());
+        telemetry.addData("Hive aim lock", robot.isHiveAimLocked() ? "ON" : "OFF");
         PoseEstimate pose = robot.getMq2Pose();
         if (pose.isAvailable()) {
             telemetry.addData("Pedro pose (in, deg)", "%.2f, %.2f, %.1f",

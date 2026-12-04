@@ -11,6 +11,8 @@ public class TeamAPedroRobot extends Robot {
     private final TeamAPedroFollowerFactory followerFactory;
     private final TeamAPedroDriveController driveController;
     private final DriveSubsystem driveSubsystem;
+    private final TeamAMechanismHardware mechanismHardware = new TeamAMechanismHardware();
+    private final TeamAOuttakeSubsystem outtakes = new TeamAOuttakeSubsystem(mechanismHardware);
     private boolean hardwareInitialized;
 
     public TeamAPedroRobot() {
@@ -23,6 +25,7 @@ public class TeamAPedroRobot extends Robot {
         driveController = new TeamAPedroDriveController();
         driveSubsystem = new DriveSubsystem(driveController);
         registerSubsystem(driveSubsystem);
+        registerSubsystem(outtakes);
     }
     public void initialize(HardwareMap hardwareMap) {
         if (hardwareInitialized) return;
@@ -57,7 +60,24 @@ public class TeamAPedroRobot extends Robot {
         configuration.requirePathFollowingReady();
         driveSubsystem.enablePathFollowing();
     }
-    public void cancelPathFollowing() { driveSubsystem.cancelPathFollowing(); }
+    public void cancelPathFollowing() { driveSubsystem.stop(); }
+
+    /** Configures the shooter and requests the same launch velocity as TeleOp. */
+    public void startPollenLaunch(HardwareMap hardwareMap) {
+        mechanismHardware.initializePollenHardware(hardwareMap);
+        outtakes.requestPollenLaunch();
+    }
+
+    public void startPollenFeed() { outtakes.startAutonomousPollenFeed(); }
+
+    public void stopPollenFeed() { outtakes.stopAutonomousPollenFeed(); }
+
+    public void stopPollenShot() { outtakes.stopAutonomousPollenShot(); }
+
+    @Override
+    protected void onStop() {
+        mechanismHardware.stop();
+    }
     public void disableDrive() { driveSubsystem.disableDrive(); }
     public boolean isPathFollowingActive() { return driveSubsystem.isPathFollowingActive(); }
     public boolean isPathFollowingComplete() { return !driveSubsystem.isPathFollowingActive(); }

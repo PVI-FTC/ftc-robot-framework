@@ -12,6 +12,7 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     static final double POLLEN_LAUNCH_VELOCITY_TICKS_PER_SECOND = 1500.0;
     static final double NECTAR_IDLE_VELOCITY_TICKS_PER_SECOND = 560.0;
     static final double NECTAR_LAUNCH_VELOCITY_TICKS_PER_SECOND = 1580.0;
+    private static final double AUTONOMOUS_MIDTAKE_FRACTION = 0.20;
 
     enum OuttakeMotor {
         POLLEN,
@@ -90,6 +91,27 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     /** Requests the next pollen state in the Off -> Idle -> Launch -> Off cycle. */
     void cyclePollenMode() {
         requestedPollenMode = nextMode(requestedPollenMode);
+    }
+
+    void requestPollenLaunch() {
+        requestedPollenMode = RequestedMode.LAUNCH;
+    }
+
+    /** Runs the BIOBUZZ feed for the autonomous composition, which owns the midtake. */
+    void startAutonomousPollenFeed() {
+        if (isPollenLaunching()) {
+            hardware.setMidtakeVelocity(AUTONOMOUS_MIDTAKE_FRACTION
+                    * TeamAIntakeLoopSubsystem.MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
+        }
+    }
+
+    void stopAutonomousPollenFeed() {
+        hardware.setMidtakeVelocity(0.0);
+    }
+
+    void stopAutonomousPollenShot() {
+        stopAutonomousPollenFeed();
+        stop();
     }
 
     /** Requests the next nectar state in the Off -> Idle -> Launch -> Off cycle. */

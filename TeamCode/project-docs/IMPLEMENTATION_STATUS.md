@@ -12,6 +12,17 @@ PVI-FTC | Editable master guide
 - Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Updated **BIOBUZZ_Second_Test_Path** in the **Paths** selector to spin up the pollen motor at
+  START at the TeleOp launch setpoint of 1,500 ticks/s. The sequence follows the first
+  curve, stops the drivetrain, and waits 5 seconds. The midtake feeds at 20% of maximum velocity
+  (about 556.2 ticks/s) for 2 seconds, stops for 4 seconds, and feeds again for 4 seconds.
+  The pollen motor stays spun up during the feed pause. The sequence stops both motors before starting
+  the second curve from the current localization estimate. Both curves use an 80%
+  target-speed cap. FTC STOP also zeros the shooting motors. Only BIOBUZZ initializes the
+  shooter hardware in the Paths OpMode. The preload feed and timing await on-robot verification.
+- Added `TeamAPollenFeedStep`, `BIOBUZZ_SECOND_TEST_EXIT`, and narrow
+  `TeamAPedroRobot` methods for launcher start, feed start, and shooter stop. The sequence
+  reuses the existing timed wait, path step, motor configuration, and Pollen Launch state.
 - MQ2 now toggles Hive 1 aim lock at `(58, 54)` on a gamepad 1 A press followed by release.
   D-pad Left release toggles the automatic intake loop. The other mechanism mappings are
   unchanged. MQ2's Pinpoint localizer uses the tuned pod settings and recalibrates its IMU in
@@ -22,11 +33,9 @@ PVI-FTC | Editable master guide
 - Added the MQ2-only `TeamARobot.forMq2()` composition, INIT odometry polling, aim toggle/state,
   and pose/status queries. On-robot calibration, rotational response, and simultaneous mechanism
   operation still need verification.
-- Added the `BIOBUZZ_SECOND_TEST_PATH` route to the **Paths** autonomous. Its two exported
-  curves use the supplied poses and linear headings with a 1.0 target-speed fraction. The
-  OpMode's INIT menu cycles through the original **Paths** route (0.80) and
-  **BIOBUZZ_Second_Test_Path** (1.0) with gamepad 1 D-pad Up/Down. START sets the selected
-  route's start pose and runs that route through the existing non-blocking path step.
+- The **Paths** INIT menu cycles through the original **Paths** route (0.80) and
+  **BIOBUZZ_Second_Test_Path** (0.80) with gamepad 1 D-pad Up/Down. START sets the selected
+  route's start pose.
 - Added the **Paths** autonomous (`TeamAPathsAuto`, group **Team A**). It sets the supplied
   start pose and runs both exported Bézier curves as one Pedro path through one non-blocking
   `TeamAPedroPathStep`. The path uses the exported control points and per-curve linear headings

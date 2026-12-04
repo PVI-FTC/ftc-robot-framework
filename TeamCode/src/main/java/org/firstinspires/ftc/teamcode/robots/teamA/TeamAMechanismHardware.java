@@ -40,12 +40,7 @@ final class TeamAMechanismHardware {
             throw new IllegalArgumentException("Team A mechanism hardware needs a hardware map.");
         }
 
-        midtakeMotor = hardwareMap.get(DcMotorEx.class, MIDTAKE_MOTOR_NAME);
-        configureEncoderMotor(midtakeMotor, DcMotor.Direction.REVERSE);
-        setMidtakeVelocity(0.0);
-        pollenMotor = hardwareMap.get(DcMotorEx.class, POLLEN_MOTOR_NAME);
-        configureEncoderMotor(pollenMotor, DcMotor.Direction.REVERSE);
-        setPollenVelocity(0.0);
+        initializePollenHardware(hardwareMap);
         nectarMotor = hardwareMap.get(DcMotorEx.class, NECTAR_MOTOR_NAME);
         configureEncoderMotor(nectarMotor, DcMotor.Direction.FORWARD);
         setNectarVelocity(0.0);
@@ -58,6 +53,16 @@ final class TeamAMechanismHardware {
         pollenSensor = hardwareMap.get(RevColorSensorV3.class, POLLEN_SENSOR_NAME);
         configureColorSensor(intakeSensor);
         configureColorSensor(pollenSensor);
+    }
+
+    /** Configures only the motors needed to shoot preloaded pollen. */
+    void initializePollenHardware(HardwareMap hardwareMap) {
+        midtakeMotor = hardwareMap.get(DcMotorEx.class, MIDTAKE_MOTOR_NAME);
+        configureEncoderMotor(midtakeMotor, DcMotor.Direction.REVERSE);
+        setMidtakeVelocity(0.0);
+        pollenMotor = hardwareMap.get(DcMotorEx.class, POLLEN_MOTOR_NAME);
+        configureEncoderMotor(pollenMotor, DcMotor.Direction.REVERSE);
+        setPollenVelocity(0.0);
     }
 
     /** Leaves every Team A mechanism output at zero power. */

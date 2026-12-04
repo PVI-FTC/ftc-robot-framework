@@ -3,12 +3,14 @@ package org.firstinspires.ftc.teamcode.opmodes.autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.common.autonomous.AutoSequence;
+import org.firstinspires.ftc.teamcode.common.autonomous.WaitStep;
 import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroConfiguration;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroFollowerFactory;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroPathRoute;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroPathStep;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPedroRobot;
+import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPollenFeedStep;
 
 @Autonomous(name = "Paths", group = "Team A")
 public final class TeamAPathsAuto extends OpMode {
@@ -51,7 +53,16 @@ public final class TeamAPathsAuto extends OpMode {
     public void start() {
         TeamAPedroPathRoute route = ROUTES[selectedIndex];
         robot.preparePath(route);
-        sequence = new AutoSequence(new TeamAPedroPathStep(robot, route));
+        if (route == TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_PATH) {
+            robot.startPollenLaunch(hardwareMap);
+            sequence = new AutoSequence(
+                    new TeamAPedroPathStep(robot, route),
+                    new WaitStep(5.0),
+                    new TeamAPollenFeedStep(robot),
+                    new TeamAPedroPathStep(robot, TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT));
+        } else {
+            sequence = new AutoSequence(new TeamAPedroPathStep(robot, route));
+        }
         sequence.start();
     }
 
@@ -66,6 +77,7 @@ public final class TeamAPathsAuto extends OpMode {
         }
         telemetry.addData("Selected path", ROUTES[selectedIndex].getDisplayName());
         telemetry.addData("Status", sequence.isFinished() ? "Complete" : "Running");
+        telemetry.addData("Step", sequence.getCurrentStepName());
         PoseEstimate pose = robot.getPoseEstimate();
         if (pose.isAvailable()) {
             telemetry.addData("Pose (in, deg)", "%.2f, %.2f, %.1f",

@@ -21,6 +21,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
+import static java.lang.Thread.sleep;
+
 @Autonomous
 public class SimplerShoot extends OpMode {
     private Follower follower;
@@ -37,38 +39,19 @@ public class SimplerShoot extends OpMode {
     //Poses---------------------------------
     private final Pose Start = p.of(56, 9.14, 90);
     private final Pose OneStart = Start;
-    private final Pose OneControl = p.of(68.6437, 34.5539, 0);
-    private final Pose OneEnd = p.of(41.1941, 20.9864, 180);
+    private final Pose OneControl = p.of(46.89, 40.91, 0);
+    private final Pose OneEnd = p.of(20.4, 14.49, 40);
     private final Pose TwoStart = OneEnd;
-    private final Pose TwoEnd = p.of(27.8803, 9.14, 180);
-    private final Pose ThreeStart = TwoEnd;
-    private final Pose ThreeEnd = p.of(9.1765, 9.012, 180);
-    private final Pose FourStart = ThreeEnd;
-    private final Pose FourControl = p.of(41.3854, 53.5739, 0);
-    private final Pose FourEnd = p.of(56, 9.14, 90);
-    private final Pose FiveStart = FourEnd;
-    private final Pose FiveControl = p.of(16.4887, 42.3618, 0);
-    private final Pose FiveEnd = p.of(16.329, 95.7103, 90);
+    private final Pose TwoEnd = p.of(16.06, 90.77, 0);
+
     //--------------------------------------
 
     //Paths---------------------------------
-    public Path PathOne() {
-        return Paths.curve(OneStart, OneControl, OneEnd).linear(OneStart, OneEnd);
+    public Path Path1(){
+        return Paths.curve(OneStart,OneControl,OneEnd).linear(Start, OneEnd);
     }
-    public Path PathTwo() {
-        return Paths.line(TwoStart, TwoEnd).constant(TwoEnd);
-    }
-    public Path PathThree() {
-        return Paths.line(ThreeStart, ThreeEnd).constant(ThreeEnd);
-    }
-    public Path PathFour() {
-        return Paths.curve(FourStart, FourControl, FourEnd).linear(FourStart, FourEnd);
-    }
-    public Path PathFive() {
-        return Paths.curve(FiveStart, FiveControl, FiveEnd).constant(FiveEnd);
-    }
-    public Path SimplePath(){
-        return Paths.curve(Start,FiveControl,FiveEnd).linear(Start, FiveEnd);
+    public Path Path2() {
+        return Paths.line(TwoStart, TwoEnd).linear(TwoStart, TwoEnd);
     }
     //----------------------------------------
 
@@ -82,8 +65,7 @@ public class SimplerShoot extends OpMode {
                 if (timer.seconds() >= 5.0) {
                     intake.setPower(1);
                     transfer.setPower(1);
-                }
-                if (timer.seconds() >= 5.1) {
+                    sleep(1000);
                     intake.setPower(0);
                     transfer.setPower(0);
                 }
@@ -101,8 +83,9 @@ public class SimplerShoot extends OpMode {
     //FINAL ROUTINE --------------------
     private Command autoRoutine() {
         return sequential(
+                follow(follower, Path1()),
                 Shoot,
-                follow(follower, SimplePath())
+                follow(follower, Path2())
         );
     }
     //--------------------------------

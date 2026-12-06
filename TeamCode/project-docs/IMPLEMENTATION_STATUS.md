@@ -12,6 +12,21 @@ PVI-FTC | Editable master guide
 - Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Applied Team A's on-robot pollen velocity tune (P = 20.0, D = 0.1) in
+  shared pollen motor initialization. Team A TeleOp, the Paths autonomous
+  pollen launch, and the tuner all start with these values. Initialization
+  preserves the controller's I, F, and algorithm. The launch target remains
+  1,500 ticks/s. The TeamCode debug build and diff whitespace check passed.
+- Added the stationary **Team A Pollen PIDF Tuner** OpMode and its
+  `TeamAPollenTuningRobot` composition. The tuner uses the existing 1,500 ticks/s
+  launch state and initializes only the pollen and midtake motors. Gamepad 1
+  D-pad edits the current velocity gains in bounded steps, X restores the initial
+  gains, and the right bumper must be held for spin. B starts the feed once speed
+  is within 45 ticks/s for 150 ms. Telemetry reports gain values and feed trial
+  velocity and recovery. STOP zeros both motors and restores edited gains.
+  The tuner uses the existing 20% midtake feed from the BIOBUZZ test.
+  `TeamCode:assembleDebug` and `git diff --check` passed.
+  Physical verification of the menu, feed, telemetry, and restoration is pending.
 - Updated **BIOBUZZ_Second_Test_Path** in the **Paths** selector to spin up the pollen motor at
   START at the TeleOp launch setpoint of 1,500 ticks/s. The sequence follows the first
   curve, stops the drivetrain, and waits 5 seconds. The midtake feeds at 20% of maximum velocity

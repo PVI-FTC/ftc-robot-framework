@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.robots.teamA;
 
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+
 import org.firstinspires.ftc.teamcode.core.fsm.FSM;
 import org.firstinspires.ftc.teamcode.core.fsm.Transition;
 import org.firstinspires.ftc.teamcode.core.robot.Subsystem;
@@ -97,11 +99,35 @@ final class TeamAOuttakeSubsystem implements Subsystem {
         requestedPollenMode = RequestedMode.LAUNCH;
     }
 
+    void requestPollenOff() {
+        requestedPollenMode = RequestedMode.OFF;
+    }
+
+    double getPollenVelocity() {
+        return hardware.getPollenVelocity();
+    }
+
+    PIDFCoefficients getPollenGains() {
+        return hardware.getPollenGains();
+    }
+
+    void setPollenGains(PIDFCoefficients gains) {
+        hardware.setPollenGains(gains);
+    }
+
+    void setPollenFeedActive(boolean active) {
+        if (active && isPollenLaunching()) {
+            hardware.setMidtakeVelocity(AUTONOMOUS_MIDTAKE_FRACTION
+                    * TeamAIntakeLoopSubsystem.MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
+        } else {
+            hardware.setMidtakeVelocity(0.0);
+        }
+    }
+
     /** Runs the BIOBUZZ feed for the autonomous composition, which owns the midtake. */
     void startAutonomousPollenFeed() {
         if (isPollenLaunching()) {
-            hardware.setMidtakeVelocity(AUTONOMOUS_MIDTAKE_FRACTION
-                    * TeamAIntakeLoopSubsystem.MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
+            setPollenFeedActive(true);
         }
     }
 

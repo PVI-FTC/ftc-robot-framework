@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.SwitchableLight;
 
@@ -25,6 +26,8 @@ final class TeamAMechanismHardware {
     static final String FLOWER_RAMP_SERVO_NAME = "flowerRampServo";
     static final String INTAKE_SENSOR_NAME = "intakeSensor";
     static final String POLLEN_SENSOR_NAME = "pollenSensor";
+    private static final double POLLEN_VELOCITY_P = 20.0;
+    private static final double POLLEN_VELOCITY_D = 0.1;
 
     private DcMotorEx midtakeMotor;
     private DcMotorEx pollenMotor;
@@ -63,6 +66,9 @@ final class TeamAMechanismHardware {
         pollenMotor = hardwareMap.get(DcMotorEx.class, POLLEN_MOTOR_NAME);
         configureEncoderMotor(pollenMotor, DcMotor.Direction.REVERSE);
         setPollenVelocity(0.0);
+        PIDFCoefficients gains = getPollenGains();
+        setPollenGains(new PIDFCoefficients(POLLEN_VELOCITY_P, gains.i,
+                POLLEN_VELOCITY_D, gains.f, gains.algorithm));
     }
 
     /** Leaves every Team A mechanism output at zero power. */
@@ -77,6 +83,18 @@ final class TeamAMechanismHardware {
 
     void setPollenVelocity(double velocityTicksPerSecond) {
         setVelocity(pollenMotor, velocityTicksPerSecond);
+    }
+
+    double getPollenVelocity() {
+        return pollenMotor.getVelocity();
+    }
+
+    PIDFCoefficients getPollenGains() {
+        return pollenMotor.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER);
+    }
+
+    void setPollenGains(PIDFCoefficients gains) {
+        pollenMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, gains);
     }
 
     void setMidtakeVelocity(double velocityTicksPerSecond) {

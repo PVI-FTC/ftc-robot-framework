@@ -9,8 +9,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /** Owns MQ2's Pinpoint setup and field pose readings. */
 final class TeamAMq2Odometry {
-    private static final Pose START = new Pose(55.8, 8.4, Math.toRadians(90));
-
+    private Pose startPose = TeamARobot.Mq2StartPosition.TEST_1.pose;
     private GoBildaPinpointDriver pinpoint;
     private PinpointLocalizer localizer;
     private boolean poseSeeded;
@@ -38,7 +37,7 @@ final class TeamAMq2Odometry {
         if (deviceStatus != GoBildaPinpointDriver.DeviceStatus.READY) return;
 
         if (!poseSeeded) {
-            localizer.setPose(START);
+            localizer.setPose(startPose);
             poseSeeded = true;
         }
         Pose reading = localizer.pose();
@@ -48,6 +47,13 @@ final class TeamAMq2Odometry {
         } else {
             status = "Invalid pose";
         }
+    }
+
+    void applyStartPose(Pose selectedPose) {
+        startPose = selectedPose;
+        poseSeeded = false;
+        pose = PoseEstimate.unavailable();
+        update();
     }
 
     boolean isWaitingForStartPose() {

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robots.teamA;
 
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -20,7 +21,30 @@ import org.firstinspires.ftc.teamcode.core.robot.Robot;
  * responsibility for behavior and hardware access.</p>
  */
 public class TeamARobot extends Robot implements AutonomousRobotControl {
-    /** Hive targets for MQ2's First Starting Position. */
+    /** MQ2 test poses in the Pedro field frame. */
+    public enum Mq2StartPosition {
+        TEST_1("Test Starting Position 1", new Pose(55.8, 8.4, Math.toRadians(90))),
+        TEST_2("Test Starting Position 2", biobuzzEndPose());
+
+        private final String displayName;
+        final Pose pose;
+
+        Mq2StartPosition(String displayName, Pose pose) {
+            this.displayName = displayName;
+            this.pose = pose;
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
+
+        private static Pose biobuzzEndPose() {
+            TeamAPedroPathRoute exit = TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT;
+            return new Pose(exit.getEndXInches(), exit.getEndYInches(), exit.getEndHeadingRadians());
+        }
+    }
+
+    /** MQ2 hive targets in the Pedro field frame shared by both test starts. */
     public enum FirstStartHive {
         HIVE_1(58, 54),
         HIVE_2(58, 86),
@@ -52,7 +76,7 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
         this(defaultHardware());
     }
 
-    /** Creates the MQ2 composition with Pinpoint and hive aim lock for the First Starting Position. */
+    /** Creates the MQ2 composition with Pinpoint and hive aim lock. */
     public static TeamARobot forMq2() {
         return new TeamARobot(defaultHardware(), new TeamAMq2Odometry());
     }
@@ -127,6 +151,13 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
     /** Polls Pinpoint during INIT, while the drive subsystem is disabled. */
     public void updateMq2OdometryDuringInit() {
         if (mq2Odometry != null) mq2Odometry.update();
+    }
+
+    /** Applies the INIT menu choice at START, once Pinpoint is ready. */
+    public void applyMq2StartPosition(Mq2StartPosition startPosition) {
+        if (mq2Odometry != null && startPosition != null) {
+            mq2Odometry.applyStartPose(startPosition.pose);
+        }
     }
 
     public void toggleHiveAimLock() {

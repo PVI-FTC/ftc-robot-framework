@@ -23,14 +23,18 @@ PVI-FTC | Editable master guide
 - Added `TeamAPollenFeedStep`, `BIOBUZZ_SECOND_TEST_EXIT`, and narrow
   `TeamAPedroRobot` methods for launcher start, feed start, and shooter stop. The sequence
   reuses the existing timed wait, path step, motor configuration, and Pollen Launch state.
-- MQ2 toggles aim lock on a gamepad 1 A press followed by release. For the First Starting Position,
+- MQ2 toggles aim lock on a gamepad 1 A press followed by release. For both test starts,
   gamepad 2 D-pad presses select Left = Hive 1 `(58, 54)` (default), Right = Hive 2 `(58, 86)`,
   Up = Hive 3 `(84, 54)`, and Down = Hive 4 `(84, 86)`. The drive controller ignores target changes
   during aim lock. Driver Station telemetry shows the selected hive. The MQ2 robot API exposes
   `selectMq2Hive(FirstStartHive)` and `getSelectedMq2Hive()`.
   D-pad Left release toggles the automatic intake loop. The other mechanism mappings are
   unchanged. MQ2's Pinpoint localizer uses the tuned pod settings and recalibrates its IMU in
-  INIT. The first READY reading seeds the Pedro field pose at `(55.8, 8.4, 90 degrees)`.
+  INIT. Gamepad 1 D-pad Up selects **Test Starting Position 1** (default, `55.8, 8.4, 90°`);
+  Down selects **Test Starting Position 2** (the final BIOBUZZ exit, `13.8156, 92.0085, 90°`).
+  At START, `TeamARobot.applyMq2StartPosition(Mq2StartPosition)` seeds the selected Pedro pose
+  once Pinpoint is READY. Both starts use the same field coordinates for the hives.
+  `.\gradlew.bat TeamCode:assembleDebug` passed for the INIT menu change.
   The drive controller uses the tuned Pedro heading feedback for rotation while passing both
   translation commands to the regular mecanum mixer. An unavailable pose disengages aim lock.
   Driver Station telemetry reports Pinpoint status, pose, and lock state.

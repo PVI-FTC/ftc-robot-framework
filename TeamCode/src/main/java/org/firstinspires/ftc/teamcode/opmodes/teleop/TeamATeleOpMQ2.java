@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.common.localization.PoseEstimate;
 import org.firstinspires.ftc.teamcode.core.input.InputManager;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot;
 import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot.FirstStartHive;
+import org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot.Mq2StartPosition;
 
 /**
  * Team A's MQ2 iterative TeleOp for four-wheel mecanum drive.
@@ -22,6 +23,7 @@ public class TeamATeleOpMQ2 extends OpMode {
     private InputManager driverInput;
     private TeamADpadInputManager dpadInput;
     private TeamADpadInputManager hiveInput;
+    private Mq2StartPosition startPosition = Mq2StartPosition.TEST_1;
     private String intakeRequestStatus = "Not requested";
     private boolean aimButtonPressed;
 
@@ -35,14 +37,20 @@ public class TeamATeleOpMQ2 extends OpMode {
         dpadInput = new TeamADpadInputManager(gamepad1);
         hiveInput = new TeamADpadInputManager(gamepad2);
 
-        publishAimTelemetry();
+        publishInitTelemetry();
         telemetry.update();
     }
 
     @Override
     public void init_loop() {
+        dpadInput.update();
+        if (dpadInput.wasUpJustPressed()) {
+            startPosition = Mq2StartPosition.TEST_1;
+        } else if (dpadInput.wasDownJustPressed()) {
+            startPosition = Mq2StartPosition.TEST_2;
+        }
         robot.updateMq2OdometryDuringInit();
-        publishAimTelemetry();
+        publishInitTelemetry();
         telemetry.update();
     }
 
@@ -51,6 +59,7 @@ public class TeamATeleOpMQ2 extends OpMode {
         driverInput.update();
         dpadInput.update();
         hiveInput.update();
+        robot.applyMq2StartPosition(startPosition);
         robot.resetFlowerRampServo();
         robot.enableManualDrive();
     }
@@ -132,7 +141,14 @@ public class TeamATeleOpMQ2 extends OpMode {
         }
     }
 
+    private void publishInitTelemetry() {
+        telemetry.addData("Starting position", startPosition.getDisplayName());
+        telemetry.addLine("Gamepad 1: D-pad Up selects 1, Down selects 2. START applies the pose.");
+        telemetry.addData("Pinpoint", robot.getMq2OdometryStatus());
+    }
+
     private void publishDriveTelemetry() {
+        telemetry.addData("Starting position", startPosition.getDisplayName());
         publishAimTelemetry();
         telemetry.addData("Drive State", robot.getDriveStateName());
         telemetry.addData("Forward", robot.getRequestedForward());

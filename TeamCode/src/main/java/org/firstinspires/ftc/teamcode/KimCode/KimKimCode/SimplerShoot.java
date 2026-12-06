@@ -68,7 +68,7 @@ public class SimplerShoot extends OpMode {
         return Paths.curve(FiveStart, FiveControl, FiveEnd).constant(FiveEnd);
     }
     public Path SimplePath(){
-        return Paths.curve(Start,FiveControl,FiveEnd);
+        return Paths.curve(Start,FiveControl,FiveEnd).linear(Start, FiveEnd);
     }
     //----------------------------------------
 
@@ -76,15 +76,19 @@ public class SimplerShoot extends OpMode {
     Command Shoot = Command.build()
             .setStart(() -> {
                 timer.reset();
-                outtake.setPower(1);
+                outtake.setVelocity(rpmToTicksPerSec(2200));
             })
             .setExecute(() -> {
-                if (timer.seconds() >= 3.0) {
+                if (timer.seconds() >= 5.0) {
                     intake.setPower(1);
                     transfer.setPower(1);
                 }
+                if (timer.seconds() >= 5.1) {
+                    intake.setPower(0);
+                    transfer.setPower(0);
+                }
             })
-            .setDone(() -> timer.seconds() >= 5.0
+            .setDone(() -> timer.seconds() >= 12.0
             )
             .setEnd(endCondition -> {
                 intake.setPower(0);
@@ -111,7 +115,7 @@ public class SimplerShoot extends OpMode {
         follower.update();
 
         //hardware mapping-------------------------------------------------------
-        fr = hardwareMap.get(DcMotor .class, "fr");
+        fr = hardwareMap.get(DcMotor.class, "fr");
         fl = hardwareMap.get(DcMotor.class, "fl");
         br = hardwareMap.get(DcMotor.class, "br");
         bl = hardwareMap.get(DcMotor.class, "bl");
@@ -148,5 +152,8 @@ public class SimplerShoot extends OpMode {
     @Override
     public void stop() {
         OpModeStorage.autonomousEndPose = follower.pose(); //saves your position in that file
+    }
+    double rpmToTicksPerSec(double rpm) {
+        return (rpm / 60.0) * 28.0;
     }
 }

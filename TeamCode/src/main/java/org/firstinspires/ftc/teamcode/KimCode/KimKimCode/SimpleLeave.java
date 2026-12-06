@@ -21,10 +21,10 @@ public final class SimpleLeave extends LinearOpMode {
         waitForStart();
         if (isStopRequested()) return;
 
-        fr.setPower(0.3);
-        fl.setPower(0.3);
-        br.setPower(0.3);
-        bl.setPower(0.3);
+        fr.setPower(1);
+        fl.setPower(1);
+        br.setPower(1);
+        bl.setPower(1);
         sleep(250);
         fr.setPower(0);
         fl.setPower(0);

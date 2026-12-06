@@ -37,6 +37,7 @@ public class TeleopV1noLL extends LinearOpMode {
         outtake.setDirection(DcMotorSimple.Direction.FORWARD);
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         transfer.setDirection(DcMotorSimple.Direction.FORWARD);
+        outtake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         telemetry.addData("Status", "Initialized");
         telemetry.update();
@@ -76,12 +77,16 @@ public class TeleopV1noLL extends LinearOpMode {
             } else {
                 transfer.setPower(0);
             }
-
-            if (gamepad1.a) {
-                outtake.setPower(0.9
-                );
+            if (gamepad1.left_bumper) {
+                transfer.setPower(-0.3);
             } else {
-                outtake.setPower(0);
+                transfer.setPower(0);
+            }
+
+            if (gamepad1.right_trigger_pressed) {
+                outtake.setVelocity(rpmToTicksPerSec(2200));
+            } else {
+                outtake.setVelocity(0);
             }
             /*
             if (gamepad1.left_trigger_pressed) {
@@ -101,6 +106,8 @@ public class TeleopV1noLL extends LinearOpMode {
             }
              */
 
+
+
             //drive stuff
             double y = -gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;
@@ -117,5 +124,8 @@ public class TeleopV1noLL extends LinearOpMode {
             fr.setPower(frontRightPower);
             br.setPower(backRightPower);
         }
+    }
+    double rpmToTicksPerSec(double rpm) {
+        return (rpm / 60.0) * 28.0;
     }
 }

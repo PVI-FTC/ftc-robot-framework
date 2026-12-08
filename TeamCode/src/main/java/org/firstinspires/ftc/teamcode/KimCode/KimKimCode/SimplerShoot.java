@@ -27,10 +27,6 @@ import static java.lang.Thread.sleep;
 public class SimplerShoot extends OpMode {
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
-    private DcMotor fr;
-    private DcMotor fl;
-    private DcMotor br;
-    private DcMotor bl;
     private DcMotorEx outtake;
     private DcMotorEx intake;
     private DcMotorEx transfer;
@@ -96,21 +92,6 @@ public class SimplerShoot extends OpMode {
         follower.setPose(Start);
         Scheduler.reset();
         follower.update();
-
-        //hardware mapping-------------------------------------------------------
-        fr = hardwareMap.get(DcMotor.class, "fr");
-        fl = hardwareMap.get(DcMotor.class, "fl");
-        br = hardwareMap.get(DcMotor.class, "br");
-        bl = hardwareMap.get(DcMotor.class, "bl");
-
-        fr.setDirection(DcMotorSimple.Direction.FORWARD);
-        bl.setDirection(DcMotorSimple.Direction.REVERSE);
-        fl.setDirection(DcMotorSimple.Direction.REVERSE);
-        br.setDirection(DcMotorSimple.Direction.FORWARD);
-
-        //outtake.setDirection(DcMotorSimple.Direction.FORWARD);
-        //intake.setDirection(DcMotorSimple.Direction.REVERSE);
-        //transfer.setDirection(DcMotorSimple.Direction.REVERSE);
 
         outtake = hardwareMap.get(DcMotorEx.class, "outtake");
         intake = hardwareMap.get(DcMotorEx.class, "intake");

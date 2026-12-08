@@ -1018,6 +1018,10 @@ current Pedro 3 implementation.
 - TeamCode build command (Windows): `.\gradlew.bat TeamCode:assembleDebug`
 - Latest result: `BUILD SUCCESSFUL`; `git diff --check` passed.
 ## Known limitations and TODO items
+- `KimCode/KimKimCode/FlyWheelTuner` now supports gamepad PIDF selection/editing through the
+  D-pad and A button, while preserving FTC Dashboard edits. The right trigger starts a
+  non-blocking ten-second flywheel run using the current `TARGET_VELOCITY`, after which velocity
+  is commanded to zero. This has not been physically tested.
 - `pedro/Constants.java` is copied from the local `pedro3` project and `create()` intentionally
   returns `null`. `KimCode/TeleopV1` therefore compiles but cannot drive until the team completes
   constants and constructs the follower.

@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.KimCode.KimKimCode;
 
 import com.pedropathing.api.Paths;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.pedropathing.follower.Follower;
@@ -58,15 +59,12 @@ public class SimplerShoot extends OpMode {
                 outtake.setVelocity(rpmToTicksPerSec(2200));
             })
             .setExecute(() -> {
-                if (timer.seconds() >= 5.0) {
+                if (timer.seconds() >= 3.0) {
                     intake.setPower(1);
-                    transfer.setPower(1);
-                    sleep(1000);
-                    intake.setPower(0);
-                    transfer.setPower(0);
+                    transfer.setPower(0.3);
                 }
             })
-            .setDone(() -> timer.seconds() >= 12.0
+            .setDone(() -> timer.seconds() >= 8
             )
             .setEnd(endCondition -> {
                 intake.setPower(0);

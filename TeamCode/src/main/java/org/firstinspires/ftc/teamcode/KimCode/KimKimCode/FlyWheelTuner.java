@@ -1,142 +1,134 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.KimCode.KimKimCode;
 
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.config.Config;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@Config // Exposes public static variables to FTC Dashboard
-@TeleOp(name = "Flywheel PIDF Tuner")
-public class FlyWheelTuner extends LinearOpMode {
-
-    // Live-editable variables in FTC Dashboard
-    public static double TARGET_VELOCITY = 1026.67 ; // ticks per second
-    public static double P = 0;
-    public static double I = 0;
-    public static double D = 0;
-    public static double F = 11.7;
-
-    private static final double VELOCITY_RUN_SECONDS = 10.0;
-    private static final double VALUE_STEP = 0.1;
-    private static final double TRIGGER_THRESHOLD = 0.5;
-
-    private final ElapsedTime velocityTimer = new ElapsedTime();
-    private int selectedValue = 0;
-    private boolean editing;
-    private boolean previousA;
-    private boolean previousDpadUp;
-    private boolean previousDpadDown;
-    private boolean previousDpadLeft;
-    private boolean previousDpadRight;
-    private boolean previousRightTrigger;
-    private boolean velocityRunActive;
+@TeleOp
+public class FlyWheelTuner extends OpMode {
+    private DcMotorEx outtake;
+    private DcMotorEx intake;
+    private DcMotorEx transfer;
+    private final ElapsedTime timer = new ElapsedTime();
+    public double highVelocity = 1500;
+    public double lowVelocity = 1026.67;
+    double curTargetVelocity = highVelocity;
+    double F = 0;
+    double P = 0;
+    double[] stepSizes = {10.0, 1.0, 0.1, 0.01, 0.001, 0.0001};
+    int stepIndex = 1;
+    boolean lock = false;
+    boolean shooting = false;
 
     @Override
-    public void runOpMode() {
-        DcMotorEx outtake = hardwareMap.get(DcMotorEx.class, "outtake");
+    public void init() {
+
+        outtake = hardwareMap.get(DcMotorEx.class, "outtake");
+        intake = hardwareMap.get(DcMotorEx.class, "intake");
+        transfer = hardwareMap.get(DcMotorEx.class, "transfer");
+        outtake.setDirection(DcMotorSimple.Direction.FORWARD);
+        intake.setDirection(DcMotorSimple.Direction.FORWARD);
+        transfer.setDirection(DcMotorSimple.Direction.FORWARD);
         outtake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-        // Sends telemetry to both Driver Station and FTC Dashboard
-        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        waitForStart();
-
-        while (opModeIsActive()) {
-            updateTunerControls();
-
-            // Dashboard and gamepad changes both update these same PIDF fields.
-            outtake.setVelocityPIDFCoefficients(P, I, D, F);
-
-            boolean rightTriggerPressed = gamepad1.right_trigger > TRIGGER_THRESHOLD;
-            if (rightTriggerPressed && !previousRightTrigger) {
-                velocityRunActive = true;
-                velocityTimer.reset();
-            }
-
-            if (velocityRunActive && velocityTimer.seconds() >= VELOCITY_RUN_SECONDS) {
-                velocityRunActive = false;
-            }
-
-            outtake.setVelocity(velocityRunActive ? TARGET_VELOCITY : 0.0);
-
-            // Graph these two lines in the Dashboard
-            telemetry.addData("Target Velocity", TARGET_VELOCITY);
-            telemetry.addData("Current Velocity", outtake.getVelocity());
-            telemetry.addData("Flywheel", velocityRunActive ? "Running" : "Stopped");
-            telemetry.addData("PIDF Controls", "D-pad Left/Right select, A edit, Up/Down change");
-            addPidfTelemetry();
-            telemetry.update();
-
-            previousRightTrigger = rightTriggerPressed;
-        }
+        PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P, 0, 0, F);
+        outtake.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
     }
 
-    private void updateTunerControls() {
-        boolean aPressed = gamepad1.a && !previousA;
-        boolean upPressed = gamepad1.dpad_up && !previousDpadUp;
-        boolean downPressed = gamepad1.dpad_down && !previousDpadDown;
-        boolean leftPressed = gamepad1.dpad_left && !previousDpadLeft;
-        boolean rightPressed = gamepad1.dpad_right && !previousDpadRight;
-
-        if (aPressed) {
-            editing = !editing;
+    @Override
+    public void loop() {
+        if (gamepad1.yWasPressed()) {
+            if (curTargetVelocity == highVelocity) {
+                curTargetVelocity = lowVelocity;
+            } else {
+                curTargetVelocity = highVelocity;
+            }
         }
 
-        if (!editing) {
-            if (leftPressed) {
-                selectedValue = (selectedValue + 3) % 4;
+        if (gamepad1.bWasPressed()) {
+            stepIndex = (stepIndex + 1) % stepSizes.length;
+        }
+
+        if (gamepad1.dpadRightWasPressed()) {
+            F += stepSizes[stepIndex];
             }
-            if (rightPressed) {
-                selectedValue = (selectedValue + 1) % 4;
-            }
+        if (gamepad1.dpadLeftWasPressed()) {
+            F -= stepSizes[stepIndex];
+        }
+        if (gamepad1.dpadUpWasPressed()) {
+            P += stepSizes[stepIndex];
+        }
+        if (gamepad1.dpadDownWasPressed()) {
+            P -= stepSizes[stepIndex];
+        }
+
+
+        if (gamepad1.left_trigger_pressed) {
+            intake.setPower(1);
         } else {
-            if (upPressed) {
-                changeSelectedValue(VALUE_STEP);
-            }
-            if (downPressed) {
-                changeSelectedValue(-VALUE_STEP);
-            }
+            intake.setPower(0);
+        }
+        if (gamepad1.left_bumper) {
+            transfer.setPower(-0.3);
+        } else if (gamepad1.left_trigger_pressed){
+            transfer.setPower(1);
+        } else {
+            transfer.setPower(0);
         }
 
-        previousA = gamepad1.a;
-        previousDpadUp = gamepad1.dpad_up;
-        previousDpadDown = gamepad1.dpad_down;
-        previousDpadLeft = gamepad1.dpad_left;
-        previousDpadRight = gamepad1.dpad_right;
-    }
-
-    private void changeSelectedValue(double amount) {
-        switch (selectedValue) {
-            case 0:
-                P = roundToTenth(P + amount);
-                break;
-            case 1:
-                I = roundToTenth(I + amount);
-                break;
-            case 2:
-                D = roundToTenth(D + amount);
-                break;
-            case 3:
-                F = roundToTenth(F + amount);
-                break;
-            default:
-                break;
+        //shooting velocity
+        shooting = gamepad1.right_trigger_pressed;
+        if (gamepad1.rightBumperWasPressed()) {
+            lock = !lock;
         }
-    }
 
-    private double roundToTenth(double value) {
-        return Math.round(value * 10.0) / 10.0;
-    }
+        if (lock || shooting) {
+            outtake.setVelocity(curTargetVelocity);
+        } else {
+            outtake.setVelocity(0);
+        }
 
-    private void addPidfTelemetry() {
-        telemetry.addData(selectedValue == 0 ? "-> P" : "   P", P);
-        telemetry.addData(selectedValue == 1 ? "-> I" : "   I", I);
-        telemetry.addData(selectedValue == 2 ? "-> D" : "   D", D);
-        telemetry.addData(selectedValue == 3 ? "-> F" : "   F", F);
-        telemetry.addData("Edit Mode", editing ? "ON - Up/Down changes value" : "OFF - Left/Right selects");
+
+
+
+
+
+        // new PIDF coefficients
+
+        PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P, 0, 0, F);
+        outtake.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+
+        //set velocity
+
+
+        double curVelocity = outtake.getVelocity();
+        double error = curTargetVelocity - curVelocity;
+
+        telemetry.addData("Target Velocity", curTargetVelocity);
+        telemetry.addData("Current Velocity", "%.2f", curVelocity);
+        telemetry.addData("Error", "%.2f", error);
+        telemetry.addLine("--------------------");
+        telemetry.addData("F Value", "%.4f", F);
+        telemetry.addData("P Value", "%.4f", P);
+        telemetry.addData("Current Step Size", "%.4f", stepSizes[stepIndex]);
+        telemetry.addLine("--------------------");
+        telemetry.addLine("Controls (Please Read):");
+        telemetry.addData("Increase F", "Right D-Pad");
+        telemetry.addData("Decrease F", "Left D-Pad");
+        telemetry.addData("Increase P", "Up D-Pad");
+        telemetry.addData("Decrease P", "Down D-Pad");
+        telemetry.addData("Switch Step Size", "Circle Button");
+        telemetry.addData("Switch Velocity (1500/1027)", "Triangle Button");
+        telemetry.addData("Intake & Transfer", "Left Trigger");
+        telemetry.addData("Reverse Transfer", "Left Bumper");
+        telemetry.addData("FlyWheel Toggle", "Right Bumper");
+        telemetry.addData("FlyWheel Hold", "Right Trigger");
     }
 }

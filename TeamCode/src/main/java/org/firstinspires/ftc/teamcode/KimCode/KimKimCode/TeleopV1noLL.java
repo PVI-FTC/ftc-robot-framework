@@ -18,15 +18,13 @@ public class TeleopV1noLL extends OpMode {
     private DcMotorEx outtake;
     private DcMotorEx intake;
     private DcMotorEx transfer;
-    private final ElapsedTime timer = new ElapsedTime();
-    private final ElapsedTime shotclock = new ElapsedTime();
     private boolean shooting = false;
     private boolean rightHive  = true;
     private Follower follower;
-    private double rightHiveX = 1.0;
-    private double rightHiveY = 1.0;
-    private double leftHiveX = 1.0;
-    private double leftHiveY = 1.0;
+    private double rightHiveX = 62;
+    private double rightHiveY = 62;
+    private double leftHiveX = 62;
+    private double leftHiveY = 84;
 
     @Override
     public void init() {
@@ -46,7 +44,11 @@ public class TeleopV1noLL extends OpMode {
     }
     @Override
     public void start() {
-        follower.setPose(OpModeStorage.autonomousEndPose);
+        if (OpModeStorage.autonomousEndPose != null) {
+            follower.setPose(OpModeStorage.autonomousEndPose);
+        } else {
+            follower.setPose(new Pose(0, 0, 0)); // Fallback if TeleOp runs standalone
+        }
         follower.update();
 
         telemetry.addData("Status", "Running");
@@ -71,7 +73,10 @@ public class TeleopV1noLL extends OpMode {
         if (gamepad1.right_trigger_pressed) {
             outtake.setVelocity(1026.67);
         } else {
-            intake.setVelocity(0);
+            outtake.setVelocity(0);
+        }
+        if (gamepad1.rightBumperWasPressed()) {
+            shooting = !shooting;
         }
         //switch values
         if (gamepad2.dpad_left) {
@@ -131,13 +136,14 @@ public class TeleopV1noLL extends OpMode {
         }
         follower.update();
         //relocalize
-        if (gamepad1.a) {
-            Pose cornerPose = new Pose(10.5, 10.5, Math.toRadians(90));
-            // On the fly Pose creation, we dont recommend this for Autonomous. Only accepts radians for heading
-            follower.setPose(cornerPose); // overrides our pose
+        if (gamepad2.aWasPressed()) {
+            Pose cornerPose = new Pose(9.3, 9.3, Math.toRadians(90));
+            follower.setPose(cornerPose);
         }
         //telemtery
         telemetry.addData("Robot X", follower.pose().x());
-        telemetry.addData("Robot X", follower.pose().y());
+        telemetry.addData("Robot Y", follower.pose().y());
+        telemetry.addData("Shooting Mode", shooting);
+        telemetry.addData("Selected Hive", rightHive ? "Right" : "Left");
     }
 }

@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.KimCode.KimKimCode;
 
 import com.pedropathing.api.Paths;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.pedropathing.follower.Follower;
@@ -21,7 +22,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
-@Autonomous
+@Disabled
 public class SimpleShoot extends OpMode {
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();

@@ -71,17 +71,24 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
     private final TeamAMq2DriveController mq2DriveController;
     private boolean hardwareInitialized;
 
+    private static final double TELEOP_MAX_INTAKE_POWER = 0.60;
+
     /** Creates Team A's robot with its geared drivetrain direction configuration. */
     public TeamARobot() {
-        this(defaultHardware());
+        this(defaultHardware(1.0));
+    }
+
+    /** Creates the standard Team A TeleOp composition with its intake power limit. */
+    public static TeamARobot forTeleOp() {
+        return new TeamARobot(defaultHardware(TELEOP_MAX_INTAKE_POWER));
     }
 
     /** Creates the MQ2 composition with Pinpoint and hive aim lock. */
     public static TeamARobot forMq2() {
-        return new TeamARobot(defaultHardware(), new TeamAMq2Odometry());
+        return new TeamARobot(defaultHardware(TELEOP_MAX_INTAKE_POWER), new TeamAMq2Odometry());
     }
 
-    private static RobotHardware defaultHardware() {
+    private static RobotHardware defaultHardware(double maxIntakePower) {
         return new RobotHardware(new DriveHardware(
                 DriveHardware.FRONT_RIGHT_MOTOR_NAME,
                 DriveHardware.REAR_LEFT_MOTOR_NAME,
@@ -91,7 +98,7 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
                 DcMotor.Direction.FORWARD,
                 DcMotor.Direction.REVERSE,
                 DcMotor.Direction.FORWARD),
-                new TeamAIntakeHardware());
+                new TeamAIntakeHardware(maxIntakePower));
     }
 
     /**

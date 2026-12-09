@@ -12,6 +12,8 @@ PVI-FTC | Editable master guide
 - Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- Capped Team A TeleOp and Team A TeleOp MQ2 intake motor output at 60% in either
+  direction, including requests from the MQ2 sensor-driven intake loop.
 - Applied Team A's on-robot pollen velocity tune (P = 20.0, D = 0.1) in
   shared pollen motor initialization. Team A TeleOp, the Paths autonomous
   pollen launch, and the tuner all start with these values. Initialization
@@ -29,9 +31,9 @@ PVI-FTC | Editable master guide
   Physical verification of the menu, feed, telemetry, and restoration is pending.
 - Updated **BIOBUZZ_Second_Test_Path** in the **Paths** selector to spin up the pollen motor at
   START at the TeleOp launch setpoint of 1,500 ticks/s. The sequence follows the first
-  curve, stops the drivetrain, and waits 5 seconds. The midtake feeds at 20% of maximum velocity
-  (about 556.2 ticks/s) for 2 seconds, stops for 4 seconds, and feeds again for 4 seconds.
-  The pollen motor stays spun up during the feed pause. The sequence stops both motors before starting
+  curve, stops the drivetrain, and waits 1 second. The midtake feeds continuously at 20% of
+  maximum velocity (about 556.2 ticks/s) for 6 seconds while the pollen motor stays spun up.
+  The sequence stops both motors before starting
   the second curve from the current localization estimate. Both curves use an 80%
   target-speed cap. FTC STOP also zeros the shooting motors. Only BIOBUZZ initializes the
   shooter hardware in the Paths OpMode. The preload feed and timing await on-robot verification.
@@ -993,7 +995,7 @@ current Pedro 3 implementation.
   `ManualDriveState`, `HeadingHoldState`, and `PathFollowingDriveState`
   - public `State` implementations with `DriveSubsystem` constructors
 - `org.firstinspires.ftc.teamcode.robots.teamA.TeamARobot`
-  - `TeamARobot()`, `TeamARobot(RobotHardware)`, and `initialize(HardwareMap)`
+  - `TeamARobot()`, `TeamARobot(RobotHardware)`, `forTeleOp()`, and `initialize(HardwareMap)`
   - `drive(double, double, double)`, `enableRequestedDrive()`, `enableManualDrive()`,
     `disableDrive()`, and
     `enableHeadingHold()`

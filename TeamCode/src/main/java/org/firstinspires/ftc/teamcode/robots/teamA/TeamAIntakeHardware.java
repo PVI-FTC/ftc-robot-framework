@@ -9,10 +9,12 @@ import org.firstinspires.ftc.teamcode.common.hardware.IntakeHardware;
 final class TeamAIntakeHardware extends IntakeHardware {
     private static final String INTAKE_MOTOR_NAME = "intakeMotor";
 
+    private final double maxPower;
     private DcMotor intakeMotor;
 
-    TeamAIntakeHardware() {
+    TeamAIntakeHardware(double maxPower) {
         super(INTAKE_MOTOR_NAME, DcMotor.Direction.REVERSE);
+        this.maxPower = maxPower;
     }
 
     @Override
@@ -64,6 +66,6 @@ final class TeamAIntakeHardware extends IntakeHardware {
         if (Double.isNaN(power)) {
             return 0.0;
         }
-        return Math.max(-1.0, Math.min(1.0, power));
+        return Math.max(-maxPower, Math.min(maxPower, power));
     }
 }

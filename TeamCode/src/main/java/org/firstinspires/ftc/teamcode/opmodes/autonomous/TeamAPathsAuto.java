@@ -57,7 +57,7 @@ public final class TeamAPathsAuto extends OpMode {
             robot.startPollenLaunch(hardwareMap);
             sequence = new AutoSequence(
                     new TeamAPedroPathStep(robot, route),
-                    new WaitStep(5.0),
+                    new WaitStep(1.0),
                     new TeamAPollenFeedStep(robot),
                     new TeamAPedroPathStep(robot, TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT));
         } else {

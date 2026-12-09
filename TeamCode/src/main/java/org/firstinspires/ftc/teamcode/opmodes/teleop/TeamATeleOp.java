@@ -21,7 +21,7 @@ public class TeamATeleOp extends OpMode {
 
     @Override
     public void init() {
-        robot = new TeamARobot();
+        robot = TeamARobot.forTeleOp();
         robot.initialize(hardwareMap);
         driverInput = new InputManager(gamepad1);
 

@@ -3,18 +3,12 @@ package org.firstinspires.ftc.teamcode.robots.teamA;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.common.autonomous.AutoStep;
 
-/** Feeds preloaded pollen in two bursts while keeping the launcher spun up. */
+/** Feeds preloaded pollen continuously while the launcher is spun up. */
 public final class TeamAPollenFeedStep implements AutoStep {
-    private enum Phase {
-        FIRST_BURST, PAUSE, SECOND_BURST, DONE
-    }
-
-    private static final double FIRST_BURST_SECONDS = 2.0;
-    private static final double PAUSE_SECONDS = 4.0;
-    private static final double SECOND_BURST_SECONDS = 4.0;
+    private static final double FEED_SECONDS = 6.0;
     private final TeamAPedroRobot robot;
     private final ElapsedTime timer = new ElapsedTime();
-    private Phase phase = Phase.DONE;
+    private boolean finished = true;
 
     public TeamAPollenFeedStep(TeamAPedroRobot robot) {
         this.robot = robot;
@@ -22,46 +16,26 @@ public final class TeamAPollenFeedStep implements AutoStep {
 
     @Override public void start() {
         robot.startPollenFeed();
-        phase = Phase.FIRST_BURST;
+        finished = false;
         timer.reset();
     }
 
     @Override public void update() {
-        switch (phase) {
-            case FIRST_BURST:
-                if (timer.seconds() >= FIRST_BURST_SECONDS) {
-                    robot.stopPollenFeed();
-                    phase = Phase.PAUSE;
-                    timer.reset();
-                }
-                break;
-            case PAUSE:
-                if (timer.seconds() >= PAUSE_SECONDS) {
-                    robot.startPollenFeed();
-                    phase = Phase.SECOND_BURST;
-                    timer.reset();
-                }
-                break;
-            case SECOND_BURST:
-                if (timer.seconds() >= SECOND_BURST_SECONDS) {
-                    phase = Phase.DONE;
-                }
-                break;
-            case DONE:
-                break;
+        if (!finished && timer.seconds() >= FEED_SECONDS) {
+            finished = true;
         }
     }
 
     @Override public boolean isFinished() {
-        return phase == Phase.DONE;
+        return finished;
     }
 
     @Override public void stop() {
         robot.stopPollenShot();
-        phase = Phase.DONE;
+        finished = true;
     }
 
     @Override public String getName() {
-        return phase == Phase.PAUSE ? "Pollen feed pause" : "Feed pollen";
+        return "Feed pollen";
     }
 }

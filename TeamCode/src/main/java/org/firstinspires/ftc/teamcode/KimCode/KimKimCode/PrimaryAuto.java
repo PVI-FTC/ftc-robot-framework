@@ -1,31 +1,28 @@
 package org.firstinspires.ftc.teamcode.KimCode.KimKimCode;
 
 import com.pedropathing.api.Paths;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.pedropathing.follower.Follower;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
-import static com.pedropathing.api.Paths.*;
 import com.pedropathing.paths.Path;
 import com.pedropathing.ivy.Scheduler;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.ivy.Command;
-import com.pedropathing.ivy.Scheduler;
-import com.qualcomm.robotcore.hardware.Blinker;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static java.lang.Thread.sleep;
 
-@Autonomous
-public class SimplerShoot extends OpMode {
+@Autonomous(name = "Primary Auto", group = "KimCode")
+public class PrimaryAuto extends OpMode {
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
     private DcMotorEx outtake;
@@ -37,9 +34,10 @@ public class SimplerShoot extends OpMode {
     private final Pose Start = p.of(56, 9.14, 90);
     private final Pose OneStart = Start;
     private final Pose OneControl = p.of(46.89, 40.91, 0);
-    private final Pose OneEnd = p.of(20.4, 14.49, 40);
+    private final Pose OneEnd = p.of(14.61, 13.93, 40);
     private final Pose TwoStart = OneEnd;
-    private final Pose TwoEnd = p.of(16.06, 90.77, 0);
+    private final Pose TwoControl = p.of(34.26, 76.12, 0);
+    private final Pose Park = p.of(16.06, 90.77, 0);
 
     //--------------------------------------
 
@@ -48,7 +46,7 @@ public class SimplerShoot extends OpMode {
         return Paths.curve(OneStart,OneControl,OneEnd).linear(Start, OneEnd);
     }
     public Path Path2() {
-        return Paths.line(TwoStart, TwoEnd).linear(TwoStart, TwoEnd);
+        return Paths.curve(TwoStart, OneControl, Park).linear(TwoStart, Park);
     }
     //----------------------------------------
 
@@ -56,12 +54,12 @@ public class SimplerShoot extends OpMode {
     Command Shoot = Command.build()
             .setStart(() -> {
                 timer.reset();
-                outtake.setVelocity(rpmToTicksPerSec(2200));
+                outtake.setVelocity(1026.7);
             })
             .setExecute(() -> {
                 if (timer.seconds() >= 3.0) {
                     intake.setPower(1);
-                    transfer.setPower(0.3);
+                    transfer.setPower(0.7);
                 }
             })
             .setDone(() -> timer.seconds() >= 8
@@ -94,6 +92,14 @@ public class SimplerShoot extends OpMode {
         outtake = hardwareMap.get(DcMotorEx.class, "outtake");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         transfer = hardwareMap.get(DcMotorEx.class, "transfer");
+        outtake.setDirection(DcMotorSimple.Direction.FORWARD);
+        intake.setDirection(DcMotorSimple.Direction.FORWARD);
+        transfer.setDirection(DcMotorSimple.Direction.FORWARD);
+        outtake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        PIDFCoefficients pidfCoefficients = new PIDFCoefficients(100, 0, 0, 18);
+        outtake.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+        outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         //----------------------------------------------------------------------
     }
     @Override
@@ -114,8 +120,5 @@ public class SimplerShoot extends OpMode {
     @Override
     public void stop() {
         OpModeStorage.autonomousEndPose = follower.pose(); //saves your position in that file
-    }
-    double rpmToTicksPerSec(double rpm) {
-        return (rpm / 60.0) * 28.0;
     }
 }

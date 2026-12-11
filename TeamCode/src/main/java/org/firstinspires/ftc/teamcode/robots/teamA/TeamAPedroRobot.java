@@ -12,7 +12,9 @@ public class TeamAPedroRobot extends Robot {
     private final TeamAPedroDriveController driveController;
     private final DriveSubsystem driveSubsystem;
     private final TeamAMechanismHardware mechanismHardware = new TeamAMechanismHardware();
-    private final TeamAOuttakeSubsystem outtakes = new TeamAOuttakeSubsystem(mechanismHardware);
+    private static final double AUTO_POLLEN_LAUNCH_TICKS_PER_SECOND = 1550.0;
+    private final TeamAOuttakeSubsystem outtakes =
+            new TeamAOuttakeSubsystem(mechanismHardware, AUTO_POLLEN_LAUNCH_TICKS_PER_SECOND);
     private boolean hardwareInitialized;
 
     public TeamAPedroRobot() {
@@ -62,7 +64,7 @@ public class TeamAPedroRobot extends Robot {
     }
     public void cancelPathFollowing() { driveSubsystem.stop(); }
 
-    /** Configures the shooter and requests the same launch velocity as TeleOp. */
+    /** Configures the shooter and requests the autonomous launch velocity. */
     public void startPollenLaunch(HardwareMap hardwareMap) {
         mechanismHardware.initializePollenHardware(hardwareMap);
         outtakes.requestPollenLaunch();

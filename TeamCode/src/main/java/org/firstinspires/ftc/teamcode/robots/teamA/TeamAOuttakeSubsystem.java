@@ -14,7 +14,8 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     static final double POLLEN_LAUNCH_VELOCITY_TICKS_PER_SECOND = 1500.0;
     static final double NECTAR_IDLE_VELOCITY_TICKS_PER_SECOND = 560.0;
     static final double NECTAR_LAUNCH_VELOCITY_TICKS_PER_SECOND = 1580.0;
-    private static final double AUTONOMOUS_MIDTAKE_FRACTION = 0.20;
+    private static final double TUNER_MIDTAKE_FRACTION = 0.20;
+    private static final double AUTONOMOUS_MIDTAKE_FRACTION = 0.25;
 
     enum OuttakeMotor {
         POLLEN,
@@ -43,6 +44,10 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     private RequestedMode requestedNectarMode = RequestedMode.OFF;
 
     TeamAOuttakeSubsystem(TeamAMechanismHardware hardware) {
+        this(hardware, POLLEN_LAUNCH_VELOCITY_TICKS_PER_SECOND);
+    }
+
+    TeamAOuttakeSubsystem(TeamAMechanismHardware hardware, double pollenLaunchVelocity) {
         if (hardware == null) {
             throw new IllegalArgumentException("Team A outtake subsystem needs mechanism hardware.");
         }
@@ -53,7 +58,7 @@ final class TeamAOuttakeSubsystem implements Subsystem {
         pollenIdleState = createState(OuttakeMotor.POLLEN, "PollenIdle",
                 POLLEN_IDLE_VELOCITY_TICKS_PER_SECOND);
         pollenLaunchState = createState(OuttakeMotor.POLLEN, "PollenLaunch",
-                POLLEN_LAUNCH_VELOCITY_TICKS_PER_SECOND);
+                pollenLaunchVelocity);
         pollenFsm = new FSM(pollenOffState);
         addPollenTransitions();
 
@@ -116,8 +121,12 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     }
 
     void setPollenFeedActive(boolean active) {
+        setPollenFeedActive(active, TUNER_MIDTAKE_FRACTION);
+    }
+
+    private void setPollenFeedActive(boolean active, double midtakeFraction) {
         if (active && isPollenLaunching()) {
-            hardware.setMidtakeVelocity(AUTONOMOUS_MIDTAKE_FRACTION
+            hardware.setMidtakeVelocity(midtakeFraction
                     * TeamAIntakeLoopSubsystem.MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
         } else {
             hardware.setMidtakeVelocity(0.0);
@@ -127,7 +136,7 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     /** Runs the BIOBUZZ feed for the autonomous composition, which owns the midtake. */
     void startAutonomousPollenFeed() {
         if (isPollenLaunching()) {
-            setPollenFeedActive(true);
+            setPollenFeedActive(true, AUTONOMOUS_MIDTAKE_FRACTION);
         }
     }
 

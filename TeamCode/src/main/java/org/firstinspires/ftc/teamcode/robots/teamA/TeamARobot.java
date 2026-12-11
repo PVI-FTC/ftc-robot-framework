@@ -71,7 +71,7 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
     private final TeamAMq2DriveController mq2DriveController;
     private boolean hardwareInitialized;
 
-    private static final double TELEOP_MAX_INTAKE_POWER = 0.60;
+    private static final double TELEOP_MAX_INTAKE_POWER = 0.80;
 
     /** Creates Team A's robot with its geared drivetrain direction configuration. */
     public TeamARobot() {

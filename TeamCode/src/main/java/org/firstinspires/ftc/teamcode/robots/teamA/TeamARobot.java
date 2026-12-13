@@ -125,7 +125,8 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
         intakeSubsystem = new IntakeSubsystem(robotHardware.getIntakeHardware());
         visionSubsystem = new VisionSubsystem(robotHardware.getVisionHardware());
         outtakeSubsystem = new TeamAOuttakeSubsystem(mechanismHardware);
-        intakeLoopSubsystem = new TeamAIntakeLoopSubsystem(intakeSubsystem, mechanismHardware);
+        intakeLoopSubsystem = new TeamAIntakeLoopSubsystem(intakeSubsystem, mechanismHardware,
+                mq2DriveController == null ? null : mq2DriveController::isAimLocked);
         registerSubsystem(driveSubsystem);
         registerSubsystem(intakeLoopSubsystem);
         registerSubsystem(intakeSubsystem);
@@ -359,6 +360,14 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
 
     public double getPollenSensorDistanceCm() {
         return intakeLoopSubsystem.getPollenSensorDistanceCm();
+    }
+
+    public boolean isPollenPresent() {
+        return intakeLoopSubsystem.isPollenPresent();
+    }
+
+    public boolean isMidtakeLocked() {
+        return intakeLoopSubsystem.isMidtakeLocked();
     }
 
     public float getPollenSensorHueDegrees() {

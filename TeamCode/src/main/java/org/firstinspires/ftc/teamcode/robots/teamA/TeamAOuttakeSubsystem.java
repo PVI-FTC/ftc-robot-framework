@@ -15,7 +15,7 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     static final double NECTAR_IDLE_VELOCITY_TICKS_PER_SECOND = 560.0;
     static final double NECTAR_LAUNCH_VELOCITY_TICKS_PER_SECOND = 1580.0;
     private static final double TUNER_MIDTAKE_FRACTION = 0.20;
-    private static final double AUTONOMOUS_MIDTAKE_FRACTION = 0.25;
+    private static final double AUTONOMOUS_MIDTAKE_FRACTION = 0.15;
 
     enum OuttakeMotor {
         POLLEN,
@@ -127,7 +127,7 @@ final class TeamAOuttakeSubsystem implements Subsystem {
     private void setPollenFeedActive(boolean active, double midtakeFraction) {
         if (active && isPollenLaunching()) {
             hardware.setMidtakeVelocity(midtakeFraction
-                    * TeamAIntakeLoopSubsystem.MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
+                    * TeamAMechanismHardware.MIDTAKE_FULL_SPEED_TICKS_PER_SECOND);
         } else {
             hardware.setMidtakeVelocity(0.0);
         }

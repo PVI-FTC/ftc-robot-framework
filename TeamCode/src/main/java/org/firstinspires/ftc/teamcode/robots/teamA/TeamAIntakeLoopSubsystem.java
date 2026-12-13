@@ -7,16 +7,20 @@ import org.firstinspires.ftc.teamcode.core.fsm.FSM;
 import org.firstinspires.ftc.teamcode.core.fsm.Transition;
 import org.firstinspires.ftc.teamcode.core.robot.Subsystem;
 
+import java.util.function.BooleanSupplier;
+
 /** Coordinates Team A's non-blocking intake, color counting, and Pollen sorting loop. */
 final class TeamAIntakeLoopSubsystem implements Subsystem {
-    // 1,150 RPM * 145.1 output ticks per revolution / 60 seconds = 2,781.1 ticks/second.
-    static final double MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND = 2781.1;
     static final double POLLEN_SORT_TIME_SECONDS = 0.50;
     static final double NECTAR_SERVO_INTAKE_POWER = 1.0;
     static final int MAX_GAME_PIECES = 4;
+    private static final double POLLEN_PRESENT_DISTANCE_CM = 8.0;
+    private static final double MIDTAKE_UNAIMED_SPEED_FRACTION = 0.40;
 
     private final IntakeSubsystem intakeSubsystem;
     private final TeamAMechanismHardware hardware;
+    // Only MQ2 has odometry-based hive aim lock.
+    private final BooleanSupplier hiveAimLock;
     private final TeamAGamePieceDetector intakeDetector = new TeamAGamePieceDetector();
     private final TeamAGamePieceDetector pollenDetector = new TeamAGamePieceDetector();
     private final ElapsedTime sortTimer = new ElapsedTime();
@@ -31,6 +35,8 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
     private boolean activeRequested;
     private boolean stopRequested;
     private boolean manualMidtakeRequested;
+    private boolean midtakeLocked;
+    private boolean hiveAimLockActive;
     private double manualMidtakePowerRequested;
     private boolean manualNectarServoRequested;
     private boolean nectarLaunchFeedRequested;
@@ -39,7 +45,8 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
     private int pollenCount;
     private int nectarCount;
 
-    TeamAIntakeLoopSubsystem(IntakeSubsystem intakeSubsystem, TeamAMechanismHardware hardware) {
+    TeamAIntakeLoopSubsystem(IntakeSubsystem intakeSubsystem, TeamAMechanismHardware hardware,
+                            BooleanSupplier hiveAimLock) {
         if (intakeSubsystem == null || hardware == null) {
             throw new IllegalArgumentException(
                     "Team A intake loop needs intake and mechanism hardware.");
@@ -47,6 +54,7 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
 
         this.intakeSubsystem = intakeSubsystem;
         this.hardware = hardware;
+        this.hiveAimLock = hiveAimLock;
         stoppedState = new TeamAIntakeLoopState(
                 this, TeamAIntakeLoopState.Mode.STOPPED, "IntakeLoopStopped");
         intakingState = new TeamAIntakeLoopState(
@@ -65,6 +73,16 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
     @Override
     public void update() {
         sampleSensors();
+        hiveAimLockActive = hiveAimLock != null && hiveAimLock.getAsBoolean();
+        boolean wasLocked = midtakeLocked;
+        if (hiveAimLockActive) {
+            midtakeLocked = false;
+        } else if (hiveAimLock != null && isPollenPresent()) {
+            midtakeLocked = true;
+        }
+        if (wasLocked || midtakeLocked) {
+            sortTimer.reset();
+        }
         fsm.update();
     }
 
@@ -171,6 +189,14 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
         return latestPollenReading == null ? Double.NaN : latestPollenReading.getDistanceCm();
     }
 
+    boolean isPollenPresent() {
+        return getPollenSensorDistanceCm() < POLLEN_PRESENT_DISTANCE_CM;
+    }
+
+    boolean isMidtakeLocked() {
+        return midtakeLocked;
+    }
+
     float getPollenSensorHueDegrees() {
         return latestPollenReading == null ? Float.NaN : latestPollenReading.getHueDegrees();
     }
@@ -246,7 +272,7 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
                 break;
             case SORTING_POLLEN:
                 intakeSubsystem.startIntake();
-                hardware.setMidtakeVelocity(MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
+                applyMidtakeVelocity(TeamAMechanismHardware.MIDTAKE_FULL_SPEED_TICKS_PER_SECOND);
                 hardware.setNectarServoPower(NECTAR_SERVO_INTAKE_POWER);
                 break;
             case STOPPED:
@@ -265,11 +291,23 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
     private void applyManualOutputs() {
         double requestedPower = manualMidtakeRequested
                 ? 1.0 : manualMidtakePowerRequested;
-        hardware.setMidtakeVelocity(
-                requestedPower * MIDTAKE_MAX_VELOCITY_TICKS_PER_SECOND);
+        applyMidtakeVelocity(
+                requestedPower * TeamAMechanismHardware.MIDTAKE_FULL_SPEED_TICKS_PER_SECOND);
         hardware.setNectarServoPower(
                 manualNectarServoRequested || nectarLaunchFeedRequested
                         ? NECTAR_SERVO_INTAKE_POWER : 0.0);
+    }
+
+    private void applyMidtakeVelocity(double velocityTicksPerSecond) {
+        if (midtakeLocked) {
+            hardware.setMidtakeVelocity(0.0);
+        } else if (hiveAimLock == null) {
+            hardware.setMidtakeVelocity(velocityTicksPerSecond);
+        } else {
+            double speedFraction = hiveAimLockActive ? 1.0 : MIDTAKE_UNAIMED_SPEED_FRACTION;
+            hardware.setMidtakeVelocity(velocityTicksPerSecond,
+                    speedFraction * TeamAMechanismHardware.MIDTAKE_FULL_SPEED_TICKS_PER_SECOND);
+        }
     }
 
     private void clearManualRequests() {
@@ -280,7 +318,7 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
     }
 
     private boolean sortTimeFinished() {
-        return sortTimer.seconds() >= POLLEN_SORT_TIME_SECONDS;
+        return !midtakeLocked && sortTimer.seconds() >= POLLEN_SORT_TIME_SECONDS;
     }
 
     private void addTransitions() {

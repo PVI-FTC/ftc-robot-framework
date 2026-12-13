@@ -175,6 +175,8 @@ public class TeamATeleOpMQ2 extends OpMode {
         telemetry.addData("Pollen Sensor Saturation", robot.getPollenSensorSaturation());
         telemetry.addData("Pollen Sensor Value", robot.getPollenSensorValue());
         telemetry.addData("Pollen Sensor Distance cm", robot.getPollenSensorDistanceCm());
+        telemetry.addData("Pollen Present", robot.isPollenPresent() ? "Yes" : "No");
+        telemetry.addData("Midtake Lock", robot.isMidtakeLocked() ? "Locked" : "Unlocked");
         telemetry.addData("Pollen Outtake State", robot.getPollenOuttakeStateName());
         telemetry.addData("Nectar Outtake State", robot.getNectarOuttakeStateName());
         telemetry.addData("Vision State", robot.getVisionStateName());

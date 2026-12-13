@@ -12,6 +12,15 @@ PVI-FTC | Editable master guide
 - Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- In MQ2, capped `midtakeMotor` velocity at 40% (1,112.44 ticks/s) with hive aim lock off
+  and 100% (2,781.1 ticks/s) with it on. Other Team A modes use the default 60% cap.
+  Requests below the applicable cap retain their original velocity targets.
+- Team A TeleOp and MQ2 display `Pollen Present` as `Yes` when `pollenSensor` reports less
+  than 8 cm. MQ2 allows midtake feed with hive aim lock off until that sensor reading
+  triggers the midtake lock. The lock stays latched until hive aim lock engages.
+  An interrupted automatic sort restarts its timing when feed is allowed again.
+  MQ2 telemetry displays `Midtake Lock`. The Team A robot API exposes
+  `isPollenPresent()` and `isMidtakeLocked()`. On-robot verification is pending.
 - Capped Team A TeleOp and Team A TeleOp MQ2 intake motor output at 80% in either
   direction, including requests from the MQ2 sensor-driven intake loop.
 - Applied Team A's on-robot pollen velocity tune (P = 20.0, D = 0.1) in
@@ -31,8 +40,8 @@ PVI-FTC | Editable master guide
   Physical verification of the menu, feed, telemetry, and restoration is pending.
 - Updated **BIOBUZZ_Second_Test_Path** in the **Paths** selector to spin up the pollen motor at
   START at the autonomous launch setpoint of 1,550 ticks/s. The sequence follows the first
-  curve, stops the drivetrain, and waits 1 second. The midtake feeds continuously at 25% of
-  maximum velocity (about 695.3 ticks/s) for 6 seconds while the pollen motor stays spun up.
+  curve, stops the drivetrain, and waits 1 second. The midtake feeds continuously at 15% of
+  maximum velocity (about 417.2 ticks/s) for 6 seconds while the pollen motor stays spun up.
   The sequence stops both motors before starting
   the second curve from the current localization estimate. Both curves use an 80%
   target-speed cap. FTC STOP also zeros the shooting motors. Only BIOBUZZ initializes the
@@ -160,8 +169,11 @@ PVI-FTC | Editable master guide
   `intakeSensor`, and `pollenSensor` through the TeamA-only `TeamAMechanismHardware` wrapper.
   The `midtakeMotor` and `pollenMotor` initialize `REVERSE`, while `nectarMotor` initializes
   `FORWARD`; all three use `RUN_USING_ENCODER`. The continuous rotation servo temporarily
-  initializes `FORWARD`; and both sensors are required
-  `RevColorSensorV3` devices. Team A's existing `intakeMotor` now initializes `REVERSE` in
+  initializes `FORWARD`. Both sensors are required. Configure `intakeSensor` as REV Color
+  Sensor V3 and `pollenSensor` as REV Color/Range Sensor (REV Color Sensor V2) on its I2C
+  port. The V2 uses the SDK's `LynxI2cColorRangeSensor` driver. Verify Pollen classification
+  and distance thresholds on the mounted V2 using MQ2 telemetry. Team A's existing
+  `intakeMotor` now initializes `REVERSE` in
   `RUN_WITHOUT_ENCODER` through a TeamA-only wrapper that uses the requested basic `DcMotor`
   interface. All mechanism outputs initialize and stop at zero power. No public API changed.
 - Added `TeamATeleOpMQ2` as an unchanged Team A behavior copy of `TeamATeleOp`, with the distinct

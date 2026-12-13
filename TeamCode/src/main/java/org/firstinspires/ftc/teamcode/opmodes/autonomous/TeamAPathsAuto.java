@@ -16,7 +16,8 @@ import org.firstinspires.ftc.teamcode.robots.teamA.TeamAPollenFeedStep;
 public final class TeamAPathsAuto extends OpMode {
     private static final TeamAPedroPathRoute[] ROUTES = {
             TeamAPedroPathRoute.PATHS,
-            TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_PATH
+            TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_PATH,
+            TeamAPedroPathRoute.BIOBUZZ_THIRD_TEST_PATH
     };
 
     private TeamAPedroRobot robot;
@@ -53,15 +54,20 @@ public final class TeamAPathsAuto extends OpMode {
     public void start() {
         TeamAPedroPathRoute route = ROUTES[selectedIndex];
         robot.preparePath(route);
-        if (route == TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_PATH) {
+        TeamAPedroPathRoute exit = null;
+        sequence = new AutoSequence();
+        if (route == TeamAPedroPathRoute.BIOBUZZ_THIRD_TEST_PATH) {
+            sequence.addStep(new WaitStep(6.0));
+            exit = TeamAPedroPathRoute.BIOBUZZ_THIRD_TEST_EXIT;
+        } else if (route == TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_PATH) {
+            exit = TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT;
+        }
+        sequence.addStep(new TeamAPedroPathStep(robot, route));
+        if (exit != null) {
             robot.startPollenLaunch(hardwareMap);
-            sequence = new AutoSequence(
-                    new TeamAPedroPathStep(robot, route),
-                    new WaitStep(1.0),
-                    new TeamAPollenFeedStep(robot),
-                    new TeamAPedroPathStep(robot, TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT));
-        } else {
-            sequence = new AutoSequence(new TeamAPedroPathStep(robot, route));
+            sequence.addStep(new WaitStep(1.0));
+            sequence.addStep(new TeamAPollenFeedStep(robot));
+            sequence.addStep(new TeamAPedroPathStep(robot, exit));
         }
         sequence.start();
     }

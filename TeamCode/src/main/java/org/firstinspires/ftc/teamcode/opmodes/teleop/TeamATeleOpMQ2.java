@@ -48,6 +48,8 @@ public class TeamATeleOpMQ2 extends OpMode {
             startPosition = Mq2StartPosition.TEST_1;
         } else if (dpadInput.wasDownJustPressed()) {
             startPosition = Mq2StartPosition.TEST_2;
+        } else if (dpadInput.wasRightJustPressed()) {
+            startPosition = Mq2StartPosition.TEST_3;
         }
         robot.updateMq2OdometryDuringInit();
         publishInitTelemetry();
@@ -143,7 +145,7 @@ public class TeamATeleOpMQ2 extends OpMode {
 
     private void publishInitTelemetry() {
         telemetry.addData("Starting position", startPosition.getDisplayName());
-        telemetry.addLine("Gamepad 1: D-pad Up selects 1, Down selects 2. START applies the pose.");
+        telemetry.addLine("Gamepad 1: D-pad Up = 1, Down = 2, Right = 3. START applies the pose.");
         telemetry.addData("Pinpoint", robot.getMq2OdometryStatus());
     }
 

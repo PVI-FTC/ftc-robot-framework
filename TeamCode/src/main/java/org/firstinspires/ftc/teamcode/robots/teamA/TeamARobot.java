@@ -24,7 +24,8 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
     /** MQ2 test poses in the Pedro field frame. */
     public enum Mq2StartPosition {
         TEST_1("Test Starting Position 1", new Pose(55.8, 8.4, Math.toRadians(90))),
-        TEST_2("Test Starting Position 2", biobuzzEndPose());
+        TEST_2("Test Starting Position 2", endPose(TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT)),
+        TEST_3("Test Starting Position 3", endPose(TeamAPedroPathRoute.BIOBUZZ_THIRD_TEST_EXIT));
 
         private final String displayName;
         final Pose pose;
@@ -38,13 +39,12 @@ public class TeamARobot extends Robot implements AutonomousRobotControl {
             return displayName;
         }
 
-        private static Pose biobuzzEndPose() {
-            TeamAPedroPathRoute exit = TeamAPedroPathRoute.BIOBUZZ_SECOND_TEST_EXIT;
+        private static Pose endPose(TeamAPedroPathRoute exit) {
             return new Pose(exit.getEndXInches(), exit.getEndYInches(), exit.getEndHeadingRadians());
         }
     }
 
-    /** MQ2 hive targets in the Pedro field frame shared by both test starts. */
+    /** MQ2 hive targets in the Pedro field frame shared by all test starts. */
     public enum FirstStartHive {
         HIVE_1(58, 54),
         HIVE_2(58, 86),

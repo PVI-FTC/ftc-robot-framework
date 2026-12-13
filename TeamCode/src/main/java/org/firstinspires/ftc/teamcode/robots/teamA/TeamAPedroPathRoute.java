@@ -14,7 +14,11 @@ public enum TeamAPedroPathRoute {
     BIOBUZZ_SECOND_TEST_PATH("BIOBUZZ_Second_Test_Path",
             55.8068, 8.3863, 90.0, 22.1945, 13.3986, 49.0),
     BIOBUZZ_SECOND_TEST_EXIT("BIOBUZZ exit",
-            22.1945, 13.3986, 49.0, 13.8156, 92.0085, 90.0);
+            22.1945, 13.3986, 49.0, 13.8156, 92.0085, 90.0),
+    BIOBUZZ_THIRD_TEST_PATH("BIOBUZZ_Third_Test_Path",
+            61.5, 132.0, 270.0, 23.0, 128.0, 315.0),
+    BIOBUZZ_THIRD_TEST_EXIT("BIOBUZZ third test exit",
+            23.0, 128.0, 315.0, 15.0, 120.0, 270.0);
 
     private final String displayName;
     private final double startXInches, startYInches, startHeadingDegrees;
@@ -49,6 +53,10 @@ public enum TeamAPedroPathRoute {
             case PATHS: return TeamAPaths.build(this);
             case BIOBUZZ_SECOND_TEST_PATH: return TeamAPaths.buildBiobuzzCurve(this, 45.3772, 47.7546);
             case BIOBUZZ_SECOND_TEST_EXIT: return TeamAPaths.buildBiobuzzCurve(this, 26.3827, 90.1514);
+            case BIOBUZZ_THIRD_TEST_PATH:
+                return TeamAPaths.buildBiobuzzCurve(this, 44.60448856692933, 90.44606918392014);
+            case BIOBUZZ_THIRD_TEST_EXIT:
+                return TeamAPaths.buildBiobuzzCurve(this, 23.48509163942292, 129.5589555538296);
             case LP11_PILOT: return TeamAPedroPilotPath.build(follower);
             case DECODE_ROUTE: return TeamAPedroDecodePath.build(follower);
             case CURVING_TEST: return TeamAPedroCurvingTestPath.build(follower);

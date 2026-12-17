@@ -43,14 +43,10 @@ public class TeleopV1noLLOLD extends LinearOpMode {
     public static double readyTime = 0.2;
     private double integralSum = 0;
     private double lastError = 0;
-    private boolean flywheelReady = false;
-    private boolean readyTiming = false;
-    private boolean previousReady = false;
     //----------------------------------
 
     @Override
     public void runOpMode() {
-        // Enable manual bulk caching on all connected hubs
         allHubs = hardwareMap.getAll(LynxModule.class);
         for (LynxModule hub : allHubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
@@ -60,11 +56,14 @@ public class TeleopV1noLLOLD extends LinearOpMode {
         fl = hardwareMap.get(DcMotor.class, "fl");
         br = hardwareMap.get(DcMotor.class, "br");
         bl = hardwareMap.get(DcMotor.class, "bl");
-
         fr.setDirection(DcMotorSimple.Direction.FORWARD);
         bl.setDirection(DcMotorSimple.Direction.REVERSE);
         fl.setDirection(DcMotorSimple.Direction.REVERSE);
         br.setDirection(DcMotorSimple.Direction.FORWARD);
+        fr.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        fl.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        br.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        bl.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         outtake = hardwareMap.get(DcMotorEx.class, "outtake");
         intake = hardwareMap.get(DcMotorEx.class, "intake");
@@ -73,6 +72,8 @@ public class TeleopV1noLLOLD extends LinearOpMode {
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         transfer.setDirection(DcMotorSimple.Direction.FORWARD);
         outtake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        transfer.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         batteryVoltageSensor = hardwareMap.voltageSensor.iterator().next();
@@ -121,14 +122,8 @@ public class TeleopV1noLLOLD extends LinearOpMode {
 
                 shooting = !shooting;
 
-                // Reset controller variables
                 integralSum = 0;
                 lastError = 0;
-
-                // Reset ready detection
-                flywheelReady = false;
-                readyTiming = false;
-                previousReady = false;
             }
 
             //--------FLYWHEEL PID----------------
@@ -180,35 +175,12 @@ public class TeleopV1noLLOLD extends LinearOpMode {
             }
 
             power = Range.clip(power, 0.0, 1.0);
-
             outtake.setPower(power);
-
-            //--------RUMBLE----------------
-
-            if (shooting && Math.abs(error) <= readyTolerance) {
-                if (!readyTiming) {
-                    readyTimer.reset();
-                    readyTiming = true;
-                }
-                if (readyTimer.seconds() >= readyTime) {
-                    flywheelReady = true;
-                }
-            } else {
-                flywheelReady = false;
-                readyTiming = false;
-            }
-
-            if (flywheelReady && !previousReady) {
-                gamepad1.rumble(1.0, 1.0, 250);
-            }
-
-            previousReady = flywheelReady;
 
             //--------DRIVING----------------
             double y = -gamepad1.left_stick_y;
-            double x = gamepad1.left_stick_x;
-            double turnInput = gamepad1.right_stick_x;
-            double rx = Math.copySign(Math.pow(Math.abs(turnInput), 0.65), turnInput);
+            double x = gamepad1.left_stick_x * 1.1;
+            double rx = gamepad1.right_stick_x;
             double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1);
             double frontLeftPower = (y + x + rx) / denominator;
             double backLeftPower = (y - x + rx) / denominator;
@@ -224,12 +196,10 @@ public class TeleopV1noLLOLD extends LinearOpMode {
 
             telemetry.addData("Loop Hz", 1.0 / dt);
             telemetry.addData("Shooting", shooting);
-            telemetry.addData("Flywheel Ready", flywheelReady);
             telemetry.addData("Target Velocity", shootingVelocity);
             telemetry.addData("Current Velocity", currentVelocity);
             telemetry.addData("Velocity Error", error);
             telemetry.addData("Flywheel Power", power);
-            telemetry.addData("Ready Timer", readyTiming ? readyTimer.seconds() : 0.0);
             telemetry.addData("Intaking", intaking);
             telemetry.update();
         }

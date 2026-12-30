@@ -13,6 +13,8 @@ import java.util.function.BooleanSupplier;
 final class TeamAIntakeLoopSubsystem implements Subsystem {
     static final double POLLEN_SORT_TIME_SECONDS = 0.50;
     static final double NECTAR_SERVO_INTAKE_POWER = 1.0;
+    // Starting direction for the servo tester's "left" setting. Verify on the robot.
+    private static final double MQ2_NECTAR_SERVO_POWER = -1.0;
     static final int MAX_GAME_PIECES = 4;
     private static final double POLLEN_PRESENT_DISTANCE_CM = 8.0;
     private static final double MIDTAKE_UNAIMED_SPEED_FRACTION = 0.40;
@@ -264,16 +266,18 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
     }
 
     private void applyOutputs(TeamAIntakeLoopState.Mode mode) {
+        // MQ2 reserves the servo for aimed manual feed.
+        double automaticServoPower = hiveAimLock == null ? NECTAR_SERVO_INTAKE_POWER : 0.0;
         switch (mode) {
             case INTAKING:
                 intakeSubsystem.startIntake();
                 hardware.setMidtakeVelocity(0.0);
-                hardware.setNectarServoPower(NECTAR_SERVO_INTAKE_POWER);
+                hardware.setNectarServoPower(automaticServoPower);
                 break;
             case SORTING_POLLEN:
                 intakeSubsystem.startIntake();
                 applyMidtakeVelocity(TeamAMechanismHardware.MIDTAKE_FULL_SPEED_TICKS_PER_SECOND);
-                hardware.setNectarServoPower(NECTAR_SERVO_INTAKE_POWER);
+                hardware.setNectarServoPower(automaticServoPower);
                 break;
             case STOPPED:
             default:
@@ -293,9 +297,12 @@ final class TeamAIntakeLoopSubsystem implements Subsystem {
                 ? 1.0 : manualMidtakePowerRequested;
         applyMidtakeVelocity(
                 requestedPower * TeamAMechanismHardware.MIDTAKE_FULL_SPEED_TICKS_PER_SECOND);
-        hardware.setNectarServoPower(
-                manualNectarServoRequested || nectarLaunchFeedRequested
-                        ? NECTAR_SERVO_INTAKE_POWER : 0.0);
+        if (hiveAimLock != null) {
+            hardware.setNectarServoPower(manualNectarServoRequested ? MQ2_NECTAR_SERVO_POWER : 0.0);
+        } else {
+            hardware.setNectarServoPower(manualNectarServoRequested || nectarLaunchFeedRequested
+                    ? NECTAR_SERVO_INTAKE_POWER : 0.0);
+        }
     }
 
     private void applyMidtakeVelocity(double velocityTicksPerSecond) {

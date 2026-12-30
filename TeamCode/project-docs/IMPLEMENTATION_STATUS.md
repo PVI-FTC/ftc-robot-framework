@@ -12,6 +12,10 @@ PVI-FTC | Editable master guide
 - Last completed prompt: Team A Paths autonomous implemented with fresh AutoTune configs
 - Last verified commit: d7b9014 (LP-09 reviewed implementation)
 ## Completed work
+- MQ2 now runs the existing continuous-rotation `nectarServo` at -1.0 only with hive aim
+  lock on and gamepad 1 left trigger above 0.05 while manual midtake is enabled.
+  This replaces X/Y servo controls and automatic intake/sorting servo power in MQ2.
+  Verify the tester's "left" direction on the robot. No public API changed.
 - Added **BIOBUZZ_Third_Test_Path** to the Team A **Paths** selector. It spins up the
   pollen outtake at START and waits 6 seconds before driving. Between the two
   exported curves it uses the same 1-second settle and 6-second pollen feed as

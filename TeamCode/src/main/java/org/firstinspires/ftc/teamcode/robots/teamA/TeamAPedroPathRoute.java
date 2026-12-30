@@ -16,7 +16,7 @@ public enum TeamAPedroPathRoute {
     BIOBUZZ_SECOND_TEST_EXIT("BIOBUZZ exit",
             22.1945, 13.3986, 49.0, 13.8156, 92.0085, 90.0),
     BIOBUZZ_THIRD_TEST_PATH("BIOBUZZ_Third_Test_Path",
-            61.5, 132.0, 270.0, 23.0, 128.0, 315.0),
+            61.5, 132.0, 270.0, 23.0, 128.0, 310.0),
     BIOBUZZ_THIRD_TEST_EXIT("BIOBUZZ third test exit",
             23.0, 128.0, 315.0, 15.0, 120.0, 270.0);
 
